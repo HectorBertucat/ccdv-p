@@ -1,0 +1,9 @@
+#!/usr/bin/env python3
+# Serveur minimal du squelette : sert public/ sur 127.0.0.1:$PORT. À remplacer par le vrai serveur
+# de l'app, en gardant le contrat (écouter sur $HOST:$PORT, fournis par la unit systemd).
+import functools, http.server, os
+
+root = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'public')
+handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=root)
+server = http.server.ThreadingHTTPServer((os.environ.get('HOST', '127.0.0.1'), int(os.environ.get('PORT', '8000'))), handler)
+server.serve_forever()

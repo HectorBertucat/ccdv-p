@@ -1,0 +1,49 @@
+# Déploiement sur atreides via Tailscale (modèle chronocatalog/solveille) : le runner rejoint le tailnet
+# en nœud éphémère tag:ci (qui n'a accès qu'à atreides:22), puis se connecte en ccdv-p (non-root) avec la
+# clé deploy-ci@ccdv-p et un known_hosts épinglé. Secrets posés par Thufir à la publication.
+name: deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: App publiée ?
+        id: published
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          if [ -n "$DEPLOY_SSH_KEY" ]; then echo "go=1" >> "$GITHUB_OUTPUT"
+          else echo "go=0" >> "$GITHUB_OUTPUT"; echo "::notice::ccdv-p n'est pas encore publiée par Thufir : rien à déployer."; fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.published.outputs.go == '1'
+      - name: Rejoindre le tailnet (tag:ci)
+        if: steps.published.outputs.go == '1'
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          ping: 100.71.24.59
+      - name: Configurer SSH (clé + known_hosts épinglé)
+        if: steps.published.outputs.go == '1'
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Déployer (release, bascule, contrôle)
+        if: steps.published.outputs.go == '1'
+        run: |
+          git archive --format=tar.gz HEAD | ssh -i ~/.ssh/id_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            ccdv-p@100.71.24.59 "set -e; r=/opt/ccdv-p/releases/$GITHUB_SHA; rm -rf \$r; mkdir -p \$r; tar -xz -C \$r; bash \$r/deploy/activate.sh $GITHUB_SHA"
