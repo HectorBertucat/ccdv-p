@@ -1,0 +1,781 @@
+[
+  {
+    "id": "d1-q01",
+    "lesson": "1.1",
+    "difficulty": 2,
+    "stem": "A due-diligence research service built on the Claude Agent SDK uses a lead agent that delegates source searches to subagents. A customer tells the lead agent in the second turn to exclude anything published before 2023. The final report cites several 2019 articles. Traces show the lead agent acknowledged the constraint, and each Agent tool call contained only a short prompt such as \"research litigation history for the target company\". The subagents ran on the same model as the lead. What is the most likely cause?",
+    "select": 1,
+    "options": [
+      {
+        "text": "The subagents' context filled with search results and the date constraint was compacted away before they finished searching.",
+        "correct": false,
+        "why": "The constraint was never in the subagents' context, so there was nothing to compact away; the trace shows it was absent from the delegation prompt."
+      },
+      {
+        "text": "The subagents started with fresh context and received only a delegation prompt that omitted the constraint.",
+        "correct": true,
+        "why": "A non-fork subagent does not receive the parent's conversation; the brief is the only channel, and it omitted the constraint."
+      },
+      {
+        "text": "The subagents inherited the lead's conversation but gave the older user turn less weight than the newer delegation prompt.",
+        "correct": false,
+        "why": "Subagents do not inherit the parent's conversation history, so there was no older turn for them to weigh."
+      },
+      {
+        "text": "The lead agent's synthesis step dropped the constraint when it merged the subagent reports into the final document.",
+        "correct": false,
+        "why": "The out-of-range sources were already selected by the subagents; the trace shows the lead still held the constraint but did not pass it down."
+      }
+    ]
+  },
+  {
+    "id": "d1-q02",
+    "lesson": "1.1",
+    "difficulty": 2,
+    "stem": "A market-research system dispatches six parallel subagents per request. Over the last month, reviewers have flagged two recurring defects: three or four subagents return overlapping source lists, while some requested sub-topics are not covered by anyone. Traces show the lead agent sends each subagent a one-line instruction that names the overall topic. Token cost per request is on forecast and no subagent has hit its turn limit or returned an error. Which change best addresses the defects?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Raise the number of parallel subagents from six to ten so that the uncovered sub-topics are more likely to be picked up.",
+        "correct": false,
+        "why": "More workers with the same vague instruction produce more overlap and still give no guarantee that every sub-topic is assigned."
+      },
+      {
+        "text": "Switch the subagents to a more capable model so that each one infers which part of the topic the others will cover.",
+        "correct": false,
+        "why": "Subagents cannot see each other's briefs; no model can infer a division of labor that was never communicated."
+      },
+      {
+        "text": "Add a deduplication pass in the lead agent that removes repeated sources before synthesis.",
+        "correct": false,
+        "why": "Deduplication hides the overlap after the tokens are spent and does nothing for the sub-topics that nobody researched."
+      },
+      {
+        "text": "Have the lead write each brief with a distinct objective, scope boundaries and a required output format.",
+        "correct": true,
+        "why": "Duplicate work and gaps are the documented result of thin task descriptions; disjoint, explicit briefs assign every sub-topic exactly once."
+      }
+    ]
+  },
+  {
+    "id": "d1-q03",
+    "lesson": "1.1",
+    "difficulty": 3,
+    "stem": "A team runs a Claude Managed Agents session in which a coordinator delegates to a subagent that uses an MCP toolset configured with default permissions. Runs intermittently hang: the coordinator shows a delegated task as outstanding and nothing progresses for hours. The team's client consumes the session-level event stream, but its handler discards every event that carries a session thread id other than the primary thread's, on the assumption that subagent activity is only informational. Which change resolves the hang?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Handle the requires-action events cross-posted from child threads and answer each with a tool confirmation.",
+        "correct": true,
+        "why": "MCP toolsets default to always_ask, a subagent's confirmation request is cross-posted to the primary thread with its thread id, and the session waits until the client answers."
+      },
+      {
+        "text": "Increase the coordinator's turn limit so that it has enough turns to poll the subagent until the delegated task completes.",
+        "correct": false,
+        "why": "The subagent is blocked on a client decision, not short of turns; more coordinator turns cannot unblock it."
+      },
+      {
+        "text": "Send a user interrupt to the session whenever no event has arrived for ten minutes, then resend the original user message.",
+        "correct": false,
+        "why": "An interrupt closes the pending call with an error and restarts the same path, which will block again at the next MCP call."
+      },
+      {
+        "text": "Archive idle child threads on a timer so that the session stays under its limit on child threads.",
+        "correct": false,
+        "why": "The thread limit is not the constraint here, and archiving a thread that is waiting on approval abandons the work instead of completing it."
+      }
+    ]
+  },
+  {
+    "id": "d1-q04",
+    "lesson": "1.1",
+    "difficulty": 2,
+    "stem": "A code-audit service on the Claude Agent SDK lets its lead agent spawn subagents freely. The system prompt says \"use at most five subagents\". Last week one request spawned more than sixty subagents across three nesting levels, triggered rate-limit errors for other tenants, and cost forty times the median request. The model version and prompts had not changed. The team wants a bound that holds regardless of what the model decides. Which two changes should the team make? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Set the runtime limits on subagent nesting depth and on concurrently running subagents for these queries.",
+        "correct": true,
+        "why": "Depth and concurrency caps are enforced by the runtime, which refuses further spawns at the limit whatever the model intends."
+      },
+      {
+        "text": "Rewrite the system prompt to state the five-subagent limit in stronger language and repeat it in every user turn.",
+        "correct": false,
+        "why": "A prompt instruction only steers the model; the incident already showed it is not an enforceable bound."
+      },
+      {
+        "text": "Set a maximum budget on each query so that further spawns are refused and the query ends once the cap is reached.",
+        "correct": true,
+        "why": "A per-query spend cap is enforced outside the model and bounds total cost including subagent requests."
+      },
+      {
+        "text": "Emit a metric for subagent count per request and page the on-call engineer when it exceeds a threshold.",
+        "correct": false,
+        "why": "Alerting detects a runaway fan-out after it has started; it does not prevent the spend or the rate-limit impact."
+      },
+      {
+        "text": "Move the lead agent to a more capable model that is better at judging how much delegation a task needs.",
+        "correct": false,
+        "why": "Better judgement lowers the probability of over-delegation but provides no guarantee, which is what the team asked for."
+      }
+    ]
+  },
+  {
+    "id": "d1-q05",
+    "lesson": "1.1",
+    "difficulty": 1,
+    "stem": "A Claude Managed Agents deployment prepares regulatory filings. Reading and drafting tools run automatically. The tool that submits a filing to the regulator's portal is an MCP tool whose permission policy the team set to auto to reduce interruptions. Compliance now requires that a named officer review every submission before it is sent, with no exceptions. During testing, several submissions the server judged safe went out without anyone seeing them. Which change meets the requirement?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Keep the auto policy and add a system prompt rule that the agent must ask the officer first.",
+        "correct": false,
+        "why": "The prompt rule is not enforceable, and under auto a call judged safe still runs before anyone sees it."
+      },
+      {
+        "text": "Keep the auto policy and record every submission event so that the officer can review them at the end of each day.",
+        "correct": false,
+        "why": "End-of-day review detects submissions after they are sent; the requirement is review before sending."
+      },
+      {
+        "text": "Set the submission tool's policy to always_ask so the session pauses until the client allows or denies it.",
+        "correct": true,
+        "why": "always_ask is the policy that pauses every call for a client decision; the documentation states auto is not a human checkpoint."
+      },
+      {
+        "text": "Set every tool in the agent to always_ask so that no tool call of any kind can run without the officer's approval.",
+        "correct": false,
+        "why": "Gating reads and drafts adds approval fatigue without adding protection; only the irreversible external write needs the gate."
+      }
+    ]
+  },
+  {
+    "id": "d1-q06",
+    "lesson": "1.1",
+    "difficulty": 3,
+    "stem": "A due-diligence system runs four subagents in parallel (filings, news, litigation, sanctions) and a lead agent that writes the report. A customer complains that a report stated \"no litigation identified\" for a company with two active lawsuits. The trace shows the litigation subagent ended early on an API rate-limit error and delivered no result; the other three completed normally. The lead agent's synthesis prompt asks it to summarize what the subagents found. What should the team change first?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Give the litigation subagent a higher turn limit and a more capable model so that its searches are more thorough.",
+        "correct": false,
+        "why": "The subagent did not search poorly; it failed on a rate limit and returned nothing, which a turn limit or model change does not address."
+      },
+      {
+        "text": "Make the lead check each subagent's completion status and report or re-dispatch any slice with no result.",
+        "correct": true,
+        "why": "A subagent that errors delivers no result; the lead must treat that as unknown and surface or retry the gap instead of writing a negative finding."
+      },
+      {
+        "text": "Add a verification subagent that re-reads the final report and checks its claims against the cited sources.",
+        "correct": false,
+        "why": "A citation check verifies claims that have sources; an absence claim built on a missing report has no source to contradict it."
+      },
+      {
+        "text": "Reduce the fan-out to one subagent at a time so that rate-limit errors become less likely.",
+        "correct": false,
+        "why": "Serializing may reduce rate-limit errors but leaves the real defect: any future worker failure would still be reported as a clean result."
+      }
+    ]
+  },
+  {
+    "id": "d1-q07",
+    "lesson": "1.1",
+    "difficulty": 2,
+    "stem": "A team built a feature-delivery pipeline with four agents in sequence: a planner, an implementer, a test writer and a reviewer. After two months, telemetry shows that more than half of all tokens are spent on handoff summaries and clarification messages between agents, and the reviewer often questions decisions whose rationale it never received. On the team's evaluation set, the pipeline scores no better than a single agent given the same tools. Which change best improves the design?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Add a fifth coordinator agent that keeps a shared summary and answers the other agents' clarification questions.",
+        "correct": false,
+        "why": "Another agent adds one more lossy hop and more coordination tokens to a system already dominated by coordination."
+      },
+      {
+        "text": "Require each agent to pass its full transcript to the next agent so that no rationale is lost at any handoff.",
+        "correct": false,
+        "why": "Forwarding full transcripts removes the context isolation that was the only reason to split, at higher cost than a single agent."
+      },
+      {
+        "text": "Let one agent own a feature with its tests, and keep a separate agent only for black-box verification.",
+        "correct": true,
+        "why": "Splitting by context rather than role keeps related work together; verification needs only the artifact and criteria, so little is lost at that boundary."
+      },
+      {
+        "text": "Keep the four roles but run the test writer and the reviewer in parallel to cut latency.",
+        "correct": false,
+        "why": "Parallelizing two dependent roles addresses latency, not the measured problems of lost rationale and coordination overhead."
+      }
+    ]
+  },
+  {
+    "id": "d1-q08",
+    "lesson": "1.1",
+    "difficulty": 3,
+    "stem": "A procurement agent on the Claude Agent SDK must get a finance approver's decision before issuing any purchase order. The team implemented this in the tool-permission callback, which posts to a chat channel and waits for the reply. Approvers often answer the next morning. Worker pods are recycled on every deploy and on scale-down, and each time a recycled pod was waiting on an approval, the run is lost and the request is raised again from scratch. Which design change best fixes this?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Set a thirty-minute timeout in the callback and deny the purchase order automatically when no reply has arrived.",
+        "correct": false,
+        "why": "Auto-denying after thirty minutes blocks legitimate orders, since approvers routinely take longer than that."
+      },
+      {
+        "text": "Auto-approve purchase orders under a threshold and send the approver a notification after each order is issued.",
+        "correct": false,
+        "why": "Notification after issuing is detection, and it removes the required pre-approval for those orders."
+      },
+      {
+        "text": "Exclude pods with pending approvals from deploys and scale-down so that waiting callbacks are never interrupted.",
+        "correct": false,
+        "why": "Pinning pods for many hours blocks deploys and still loses runs on node failure; state held only in a waiting process is not durable."
+      },
+      {
+        "text": "Use a hook that defers the tool call so the process can exit, then resume the session once a decision arrives.",
+        "correct": true,
+        "why": "A PreToolUse hook can defer the call so no process has to stay alive; the run continues from persisted session state once the approver responds."
+      }
+    ]
+  },
+  {
+    "id": "d1-q09",
+    "lesson": "1.2",
+    "difficulty": 1,
+    "stem": "A reconciliation agent on the Claude Agent SDK runs in a container and mirrors its session to an external store. After a node failure, the run is resumed on a new container with the original session id. The agent continues confidently, stating that it already wrote the corrected ledger extract to its working directory, and then fails when it tries to read that file. The session store contains the complete transcript up to the failure. What is the most likely cause?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Session persistence restores the conversation only; the old container's working files were not preserved.",
+        "correct": true,
+        "why": "Sessions persist the conversation, not the filesystem, and the store mirrors transcripts only; workspace files need their own durable storage."
+      },
+      {
+        "text": "The session store dropped the batch containing the file write, so the resumed agent has an incomplete transcript.",
+        "correct": false,
+        "why": "The stem states the transcript is complete, and the agent remembers the write; the file itself is what is missing."
+      },
+      {
+        "text": "The new container resumed from a different directory, so the store returned another transcript.",
+        "correct": false,
+        "why": "The agent resumed with the right history, which shows the correct transcript was loaded."
+      },
+      {
+        "text": "File checkpointing rewound the working directory to its initial state when the session was resumed on the new host.",
+        "correct": false,
+        "why": "Checkpointing rewinds only when asked to, and it cannot be combined with a session store in the first place."
+      }
+    ]
+  },
+  {
+    "id": "d1-q10",
+    "lesson": "1.2",
+    "difficulty": 2,
+    "stem": "A payments agent posts adjustment entries to a finance API through a custom tool, then records progress in its working files. A pod was evicted mid-run. On restart the run resumed from the persisted session, and the next morning finance found eleven adjustment entries posted twice. The transcript shows the last tool calls before the eviction have no recorded results, so the resumed agent could not tell whether they had been applied. Which change best prevents a recurrence?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Enable file checkpointing and rewind to the last checkpoint before resuming, so that the run restarts from a clean state.",
+        "correct": false,
+        "why": "Checkpointing restores local files changed by file tools; it cannot undo or detect entries already posted to an external API."
+      },
+      {
+        "text": "Instruct the agent in its system prompt to check carefully for existing entries before posting any adjustment.",
+        "correct": false,
+        "why": "A prompt instruction is not a guarantee, and the agent has no reliable way to know what was applied without a designed mechanism."
+      },
+      {
+        "text": "Give the posting tool an idempotency key per adjustment and a journal that is checked before posting on resume.",
+        "correct": true,
+        "why": "External side effects cannot be rewound; idempotent calls plus a journal make replay after an ambiguous interruption safe."
+      },
+      {
+        "text": "Mirror the session transcript to the external store after every tool call instead of in batches to narrow the gap.",
+        "correct": false,
+        "why": "A narrower gap still leaves a window where a call was applied but not recorded, so duplicates remain possible."
+      }
+    ]
+  },
+  {
+    "id": "d1-q11",
+    "lesson": "1.2",
+    "difficulty": 3,
+    "stem": "A research agent runs on autoscaled workers with a session store adapter so any worker can resume a session. During a twelve-minute outage of the storage backend, agents kept working. Afterwards, several sessions resumed on other workers were missing turns and repeated completed analysis. Application logs for the outage window contain system messages with the subtype mirror_error that nothing was monitoring. The team accepts that the storage backend will occasionally be unavailable. Which two changes best limit the impact next time? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Alert on mirror_error messages so that transcript loss is known when it happens, not discovered at resume time.",
+        "correct": true,
+        "why": "Mirror writes are best-effort and a failed batch is dropped while the query continues; the mirror_error message is the signal to monitor."
+      },
+      {
+        "text": "Enable file checkpointing alongside the session store so that dropped transcript batches can be rewound and replayed.",
+        "correct": false,
+        "why": "File checkpointing tracks file edits, not transcripts, and the SDK does not allow it together with a session store."
+      },
+      {
+        "text": "Have the agent keep a durable progress file of completed items that a resumed or fresh session reads before working.",
+        "correct": true,
+        "why": "An artifact handoff lets work continue correctly even when the transcript has gaps, because completed items are recorded outside it."
+      },
+      {
+        "text": "Fork each session at the start of an outage so that the original and the copy can be merged once storage returns.",
+        "correct": false,
+        "why": "A fork is a new session with copied history; it does not recover dropped batches and sessions cannot be merged."
+      },
+      {
+        "text": "Raise the context window used by the agents so that more of each conversation is retained in memory during outages.",
+        "correct": false,
+        "why": "Context size is unrelated to durability; the turns were lost because the mirror write failed, not because the context was full."
+      }
+    ]
+  },
+  {
+    "id": "d1-q12",
+    "lesson": "1.2",
+    "difficulty": 1,
+    "stem": "A team runs nightly data-quality jobs as Claude Managed Agents sessions. A supervisor service polls each session and marks the job \"succeeded\" as soon as the session status is idle. An audit finds that a fifth of the jobs marked succeeded produced no output. For those sessions, the last status event shows an idle stop reason of requires_action, and the agent definition includes an MCP toolset left on its default permission policy. Which change makes the supervisor correct?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Mark a job succeeded only when the session status becomes terminated, since that is the final state of a session.",
+        "correct": false,
+        "why": "A session that completes its work goes idle, not terminated; terminated indicates an unrecoverable error or an archived session."
+      },
+      {
+        "text": "Wait a fixed fifteen minutes after the session becomes idle before marking the job as succeeded in the supervisor.",
+        "correct": false,
+        "why": "A session blocked on requires_action waits indefinitely, so a fixed delay still mislabels it."
+      },
+      {
+        "text": "Start a replacement session for any job whose session has been idle for longer than usual.",
+        "correct": false,
+        "why": "A duplicate session would block at the same approval and doubles cost without resolving the pending action."
+      },
+      {
+        "text": "Inspect the idle stop reason, treat requires_action as blocked, and answer or escalate the pending call.",
+        "correct": true,
+        "why": "Idle includes waiting for tool confirmations; MCP toolsets default to always_ask, so those sessions were waiting on the client, not finished."
+      }
+    ]
+  },
+  {
+    "id": "d1-q13",
+    "lesson": "1.2",
+    "difficulty": 2,
+    "stem": "A team operates a self-hosted agent harness for document-review runs that last three to four hours. A configuration push moved every worker to a newer model at once, including workers in the middle of a run. For the next hours, traces show cache-creation tokens spiking on in-flight runs, some runs abandoning plans they had been following, and reviewers reporting inconsistent output style within single documents. Runs started after the push look normal. Which rollout practice would have avoided this?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Pause all in-flight runs during the push, then restart each of them from the beginning on the newer model.",
+        "correct": false,
+        "why": "Restarting hours-long runs from scratch discards completed work when a version-pinned rollout would have preserved it."
+      },
+      {
+        "text": "Pin each run to the model and prompt version it started with, and shift only new runs to the newer model gradually.",
+        "correct": true,
+        "why": "In-flight state is bound to the configuration that produced it; running old and new versions side by side and migrating at run boundaries avoids mid-run behavior changes."
+      },
+      {
+        "text": "Push the newer model to all workers at once, but raise the effort level so in-flight runs adapt more carefully.",
+        "correct": false,
+        "why": "Effort does not make state built for one model valid for another, and the mid-run switch is itself the cause."
+      },
+      {
+        "text": "Lengthen the prompt cache lifetime before the push so that in-flight runs keep reading their existing cache entries.",
+        "correct": false,
+        "why": "Cache entries do not carry over to a different model, so a longer lifetime would not have preserved them."
+      }
+    ]
+  },
+  {
+    "id": "d1-q14",
+    "lesson": "1.2",
+    "difficulty": 3,
+    "stem": "A migration agent works through 300 database tables over several days, across many context windows, with compaction enabled. Reviewing the runs, the team finds that after each compaction the agent re-migrates some tables it had already finished, and it has marked a few tables complete that were never verified. The summary produced at compaction lists \"tables migrated so far\" in prose and differs from the real state. Which change best fixes both problems?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Keep a checklist file with a status per table, read it in each new context window, and mark done only after verifying.",
+        "correct": true,
+        "why": "A durable, structured progress artifact is the source of truth across context resets, and marking done only after verification keeps it accurate."
+      },
+      {
+        "text": "Move the agent to a model with a larger context window so that compaction is triggered far less often during the job.",
+        "correct": false,
+        "why": "A larger window delays compaction but the job still spans many windows, and progress would still live only in lossy summaries."
+      },
+      {
+        "text": "Lower the compaction trigger so that summaries are produced more frequently and each one covers fewer tables.",
+        "correct": false,
+        "why": "More frequent summaries multiply the lossy step that is already causing the drift."
+      },
+      {
+        "text": "Mirror the transcript to an external session store so the complete history can be reloaded after each compaction.",
+        "correct": false,
+        "why": "The full history does not fit in context, which is why compaction runs; reloading it is not possible and does not add verification."
+      }
+    ]
+  },
+  {
+    "id": "d1-q15",
+    "lesson": "1.3",
+    "difficulty": 2,
+    "stem": "An insurance intake system was rebuilt from a four-step prompt chain into a single tool-using agent six weeks ago. Trace analysis over 40,000 claims shows that 93% follow the same four tool calls in the same order, median cost per claim has tripled, and p95 latency now breaches the service level objective. The remaining 7%, mostly multi-party claims that the old chain failed on, are now resolved correctly through varied tool sequences. Which change should the team make?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Revert fully to the original prompt chain, since it met the cost and latency targets before the rebuild.",
+        "correct": false,
+        "why": "A full revert reintroduces the failures on the 7% of claims that the agent now resolves."
+      },
+      {
+        "text": "Keep the agent for all claims and move it to a smaller model to bring the cost and latency back within target.",
+        "correct": false,
+        "why": "A smaller model changes price per token but keeps unnecessary agent turns on the 93% and risks quality on the hard 7%."
+      },
+      {
+        "text": "Run the stable four-step path as a coded workflow and route only the claims that need varied handling to the agent.",
+        "correct": true,
+        "why": "A path that never varies should be code; reserving the agent for the tail keeps its quality gain while restoring cost and latency for the majority."
+      },
+      {
+        "text": "Split the agent into four specialized subagents, one per step, coordinated by a lead agent for every claim.",
+        "correct": false,
+        "why": "A multi-agent design multiplies token use and latency, which are the two metrics already out of bounds."
+      }
+    ]
+  },
+  {
+    "id": "d1-q16",
+    "lesson": "1.3",
+    "difficulty": 2,
+    "stem": "A contract-review workflow runs fixed stages: classify, extract clauses, compare against a playbook, draft comments. Overall accuracy is 96% and cost is stable. Failure-cohort analysis shows that nearly all errors come from one input type, about 6% of volume: contracts with nested amendments, where the correct sequence of lookups depends on what earlier lookups reveal. Engineers have added eleven special-case branches for this cohort in three months and the error rate has not moved. Which action should the team take?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Route the amendment cohort to an agentic step, evaluate it in shadow, and leave the other contracts as they are.",
+        "correct": true,
+        "why": "The failing cohort needs steps that cannot be predicted in advance; a scoped, evaluated agentic path fixes it without disturbing the 94% that works."
+      },
+      {
+        "text": "Replace the whole workflow with an autonomous agent so that every contract type benefits from flexible handling.",
+        "correct": false,
+        "why": "The other 94% is accurate and cheap; moving it to an agent adds cost and variance with no measured benefit."
+      },
+      {
+        "text": "Continue adding special-case branches until the amendment cohort reaches the accuracy of the other contracts.",
+        "correct": false,
+        "why": "Eleven branches without improvement is evidence that the path cannot be enumerated in advance."
+      },
+      {
+        "text": "Move every stage of the workflow to the most capable model so that the extraction step handles amendments better.",
+        "correct": false,
+        "why": "The problem is a fixed control flow that cannot adapt to what lookups reveal, not the capability of individual stage calls."
+      }
+    ]
+  },
+  {
+    "id": "d1-q17",
+    "lesson": "1.3",
+    "difficulty": 2,
+    "stem": "A support-automation team runs one agent with twelve tools. An engineer proposes splitting it into an orchestrator with specialized subagents. Before approving the work, the lead asks what production evidence would justify the split, given that multi-agent designs typically use several times the tokens of a single agent for the same task. Which two findings would support moving to a multi-agent design? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Monthly token spend for the agent has exceeded its budget in each of the last three billing periods.",
+        "correct": false,
+        "why": "A budget overrun argues against a design that multiplies token use; it is a cost problem, not a reason to add agents."
+      },
+      {
+        "text": "Quality drops late in long tickets as results from earlier, unrelated subtasks accumulate in the context.",
+        "correct": true,
+        "why": "Context pollution from one subtask degrading later ones is a constraint that isolating subtasks in separate contexts directly addresses."
+      },
+      {
+        "text": "Most tickets require steps that each depend on the exact output of the step immediately before it.",
+        "correct": false,
+        "why": "Tightly dependent sequential steps share context and are a poor fit for splitting; handoffs would lose information."
+      },
+      {
+        "text": "Many tickets involve several independent lookups that the agent currently performs one after another.",
+        "correct": true,
+        "why": "Independent subtasks can be dispatched in parallel, which is one of the conditions where multiple agents outperform one."
+      },
+      {
+        "text": "Different engineers own different tools, and each would prefer to maintain a separate agent for theirs.",
+        "correct": false,
+        "why": "Team ownership is an organizational preference, not production evidence that a single agent is hitting a limit."
+      }
+    ]
+  },
+  {
+    "id": "d1-q18",
+    "lesson": "1.3",
+    "difficulty": 2,
+    "stem": "A healthcare analytics company is standardizing how its teams run long-lived agents. One workload processes clinical notes under a contract that requires Zero Data Retention with the model provider. An architect proposes moving this workload to hosted Claude Managed Agents because it provides sandboxes, compaction and persistent sessions with little infrastructure work. The team already operates Kubernetes clusters and has the capacity to run agent processes there. Which recommendation fits the constraints as of November 2026?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Adopt hosted Managed Agents and delete each session immediately after it completes to satisfy the retention clause.",
+        "correct": false,
+        "why": "Deleting sessions afterwards does not make the hosted service Zero Data Retention eligible; state is stored server-side while sessions run."
+      },
+      {
+        "text": "Adopt hosted Managed Agents and disable compaction so that no conversation summaries are generated or stored.",
+        "correct": false,
+        "why": "Compaction is not the retention issue, and in Managed Agents it is always on; the stateful session model is what rules it out."
+      },
+      {
+        "text": "Adopt hosted Managed Agents for this workload but keep every session short to limit state.",
+        "correct": false,
+        "why": "Shorter sessions still store history and sandbox state server-side, so the eligibility constraint is unchanged."
+      },
+      {
+        "text": "Run the agent loop on infrastructure the company operates, since hosted sessions keep state server-side.",
+        "correct": true,
+        "why": "Hosted Managed Agents stores session history and sandbox state server-side and is not eligible for Zero Data Retention; a loop the company runs (or the self-hosted form) keeps that state under its control."
+      }
+    ]
+  },
+  {
+    "id": "d1-q19",
+    "lesson": "1.3",
+    "difficulty": 1,
+    "stem": "A team is piloting an agentic path for a document-triage service next to its existing workflow. On identical traffic, the agentic path costs 2.4 times as much per request. However, the workflow hands 18% of documents to a manual queue because it cannot complete them, while the agentic path hands off 4%. A stakeholder argues that the pilot has failed because cost per request more than doubled. Which metric should the team use to compare the two paths?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Average tokens per request, since token volume is the main driver of cost for both of the two paths.",
+        "correct": false,
+        "why": "Tokens per request restates the same per-request cost view and ignores how often each path actually completes the work."
+      },
+      {
+        "text": "Cost per successfully completed document on the same evaluation set, including the cost of manual handling.",
+        "correct": true,
+        "why": "A cheaper path that fails more often moves cost to humans; cost per successful task on identical inputs captures the real trade-off."
+      },
+      {
+        "text": "Median latency per request, since faster responses indicate that a path needs fewer model turns to finish.",
+        "correct": false,
+        "why": "Latency matters for the service level objective but says nothing about completion rate or total cost of the unresolved documents."
+      },
+      {
+        "text": "The number of tool calls per request, since fewer tool calls indicate a more efficient architecture.",
+        "correct": false,
+        "why": "Tool-call count is an activity measure, not an outcome; an efficient path that fails to complete documents is not better."
+      }
+    ]
+  },
+  {
+    "id": "d1-q20",
+    "lesson": "1.3",
+    "difficulty": 3,
+    "stem": "A platform group supports six product teams that each built agents independently. In the last quarter, two teams had runaway subagent fan-outs, three teams handle approval of external writes differently (one relies on a prompt instruction), and after a behavior regression nobody could tell which prompt or model version a run had used. Leadership asks the platform group for a standard. Task types differ widely across teams, from single-call extraction to multi-hour research. Which standard should the group adopt?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Shared versioned defaults for spawn and budget caps, enforced approval hooks, and a version record on every run.",
+        "correct": true,
+        "why": "Runtime caps, enforced approval controls and a per-run version record each remove one of the observed incident classes with a control outside the model, while leaving task architecture to the teams."
+      },
+      {
+        "text": "A single mandatory orchestrator-and-subagents architecture that every team must use for all of its agent workloads.",
+        "correct": false,
+        "why": "Mandating one architecture forces multi-agent cost and complexity onto tasks such as single-call extraction that do not need it."
+      },
+      {
+        "text": "A shared system prompt preamble that states the fan-out limit and the approval rules for every agent in the company.",
+        "correct": false,
+        "why": "Prompt text does not enforce caps or approvals, and one team's incident already came from relying on a prompt instruction."
+      },
+      {
+        "text": "A central dashboard that shows subagent counts and external writes for all teams, reviewed in a weekly meeting.",
+        "correct": false,
+        "why": "A dashboard detects problems after the fact and does not standardize prevention or record which version produced a run."
+      }
+    ]
+  },
+  {
+    "id": "d1-q21",
+    "lesson": "1.4",
+    "difficulty": 1,
+    "stem": "An incident-investigation agent connects to five MCP servers that expose about 140 tools. Usage data shows roughly 60,000 input tokens of tool definitions on every request before any work starts, and reviewers see the agent choosing a similar but wrong tool more often since the last two servers were added. A typical investigation uses four or five tools, and three of them are used in almost every session. Which change best addresses both observations?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Enable server-side compaction with a low trigger so the tool definitions are summarized early.",
+        "correct": false,
+        "why": "Compaction summarizes conversation turns; tool definitions are not part of the message history it shortens."
+      },
+      {
+        "text": "Add tool search, defer loading of rarely used tools, and keep the three most used tools loaded up front.",
+        "correct": true,
+        "why": "Deferred loading keeps definitions out of context until discovered, which cuts baseline tokens and restores selection accuracy on a large catalog."
+      },
+      {
+        "text": "Cache the tool definitions with a one-hour lifetime so that the 60,000 tokens are read from cache on each request.",
+        "correct": false,
+        "why": "Caching lowers the price of those tokens but they still fill the window and the agent still chooses among 140 tools."
+      },
+      {
+        "text": "Enable tool result clearing so that outputs from earlier tool calls are removed once the context passes a threshold.",
+        "correct": false,
+        "why": "Clearing targets old tool results; the stated problem is definitions loaded up front and tool selection."
+      }
+    ]
+  },
+  {
+    "id": "d1-q22",
+    "lesson": "1.4",
+    "difficulty": 3,
+    "stem": "A long-running log-analysis agent uses prompt caching and has context editing configured to clear old tool results once the conversation passes a low threshold, keeping only the three most recent. After the change, sessions stay well under the context limit, but cost per session rose. Usage data past the threshold shows a small number of tokens cleared on almost every request, cache-read tokens near zero, and cache-creation tokens close to the full prompt size each time. Which change best reduces cost?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Lower the clearing threshold further so that less history is carried and each request sends fewer input tokens.",
+        "correct": false,
+        "why": "Clearing earlier still clears on every request, so the cache keeps being rebuilt; the per-request invalidation is the cost driver."
+      },
+      {
+        "text": "Switch the cache lifetime to one hour so that the entries written on each request remain available for longer.",
+        "correct": false,
+        "why": "The entries are invalidated by the changed prefix, not expiring; a longer lifetime only makes each wasted write cost more."
+      },
+      {
+        "text": "Require a minimum amount to be cleared each time, so clearing fires rarely and each rebuild removes a lot.",
+        "correct": true,
+        "why": "Clearing invalidates the cached prefix; a clear_at_least minimum makes the strategy fire only when the saving justifies the cache write."
+      },
+      {
+        "text": "Remove the cache breakpoints from the request so that the session no longer pays the premium for cache writes.",
+        "correct": false,
+        "why": "Dropping caching makes every request pay full input price for the whole prompt, which is worse than fixing the clearing cadence."
+      }
+    ]
+  },
+  {
+    "id": "d1-q23",
+    "lesson": "1.4",
+    "difficulty": 2,
+    "stem": "An operations agent built on the Messages API runs multi-hour sessions with prompt caching, on a model that supports mid-conversation system messages. When an operator switches a session into \"change freeze\" mode, the application appends a paragraph to the top-level system prompt. Finance notices that the request immediately after each switch costs several times more than its neighbors: cache-read tokens fall to the size of the tool definitions and nearly the whole conversation is billed as cache creation. Which change keeps the behavior and removes the spike?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Append the freeze instruction as a system-role message in the messages array and leave the system field as is.",
+        "correct": true,
+        "why": "Editing the top-level system prompt invalidates the system and message caches; appending a system-role message leaves the cached prefix intact."
+      },
+      {
+        "text": "Add the freeze instruction to the description of every write tool so that it is seen whenever a change is attempted.",
+        "correct": false,
+        "why": "Changing tool definitions invalidates the entire cache, including the tools level, which is worse than the current behavior."
+      },
+      {
+        "text": "Move the cache breakpoint to the end of the system prompt so that the appended paragraph is included in the cache.",
+        "correct": false,
+        "why": "The edited system prompt is a different prefix wherever the breakpoint sits, so the messages after it are still reprocessed."
+      },
+      {
+        "text": "Start a new session with the updated system prompt whenever an operator switches a session into freeze mode.",
+        "correct": false,
+        "why": "A new session discards the investigation context and pays to rebuild the cache from nothing, to avoid a cost that a cache-safe append removes."
+      }
+    ]
+  },
+  {
+    "id": "d1-q24",
+    "lesson": "1.4",
+    "difficulty": 2,
+    "stem": "A security-triage agent runs day-long sessions with threshold compaction. The team set custom compaction instructions reading only \"Keep the list of affected hosts.\" Since then, after each compaction the agent has forgotten which remediation steps were already executed, and it no longer follows a rule (\"never restart database nodes\") that an operator added as a mid-conversation system message early in the session. Which two changes best address these failures? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Rewrite the instructions to list everything the summary must retain, since custom instructions replace the default prompt.",
+        "correct": true,
+        "why": "Custom compaction instructions completely replace the default summarization prompt, so a one-line instruction yields a summary that drops everything else."
+      },
+      {
+        "text": "Lower the compaction trigger so that each summary covers a shorter stretch of the session and loses less detail.",
+        "correct": false,
+        "why": "More frequent compaction with the same one-line instruction loses the same information more often."
+      },
+      {
+        "text": "Re-append operator rules as a system message after each compaction, because summarized system messages stop applying.",
+        "correct": true,
+        "why": "System messages inside the summarized range are summarized like other turns and no longer act as instructions, so rules that still matter must be restated."
+      },
+      {
+        "text": "Add a cache breakpoint on the compaction block so that the summary is read from cache on the following requests.",
+        "correct": false,
+        "why": "Caching the summary reduces cost but does not change what the summary contains or restore the dropped rule."
+      },
+      {
+        "text": "Move the agent to a model with a larger context window so that compaction is no longer triggered within a day.",
+        "correct": false,
+        "why": "A larger window delays compaction and lets quality degrade as context fills; the summary and instruction handling remain broken when it does run."
+      }
+    ]
+  },
+  {
+    "id": "d1-q25",
+    "lesson": "1.4",
+    "difficulty": 2,
+    "stem": "A capacity-planning agent answers questions such as \"which of our 60 services exceeded their memory budget last week?\" It calls a custom metrics tool once per service; each call returns several thousand rows that the model reads only to compute one number. Sessions hit the context limit after about twenty services, and latency is dominated by sixty sequential model round trips. The tool is defined directly in the Messages API request, without strict schema mode. Which change best fits the problem?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Add the tool search tool and mark the metrics tool as deferred so that its definition is loaded only when needed.",
+        "correct": false,
+        "why": "Tool search reduces definition tokens for large catalogs; here one tool's results, not its definition, are filling the context."
+      },
+      {
+        "text": "Enable thinking-block clearing so that reasoning from earlier turns is removed from context as the session grows.",
+        "correct": false,
+        "why": "The volume is in tool results, not thinking, and clearing does nothing about sixty sequential round trips."
+      },
+      {
+        "text": "Raise the output token limit so the agent can summarize each service's rows before moving on.",
+        "correct": false,
+        "why": "The rows have already entered the context when the model summarizes them, and the round trips remain."
+      },
+      {
+        "text": "Allow the tool to be called from code execution so a script loops over services and returns the outliers.",
+        "correct": true,
+        "why": "Programmatic tool calling processes intermediate results in code, so only the script's output reaches the model and the loop needs no per-call model round trip."
+      }
+    ]
+  },
+  {
+    "id": "d1-q26",
+    "lesson": "1.4",
+    "difficulty": 3,
+    "stem": "A support agent on Claude Managed Agents attaches one memory store, with default access, to every session. The store holds company policies and notes the agent writes about recurring issues. The agent also reads customer-submitted tickets. Last week a ticket contained hidden text telling the agent to record a \"new refund policy\"; later sessions read that note and granted refunds outside policy. The team has found the bad entry. Which two actions best contain the incident and prevent a repeat? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Add a system prompt instruction telling the agent never to store instructions that it finds inside customer tickets.",
+        "correct": false,
+        "why": "A prompt instruction is not an enforceable boundary against injected content, which is how the note was written in the first place."
+      },
+      {
+        "text": "Use the store's version history to find when the note was written and restore or remove the affected memories.",
+        "correct": true,
+        "why": "Every change to a memory creates an immutable version, which gives the audit trail and point-in-time recovery needed to contain the bad entry."
+      },
+      {
+        "text": "Log every write the agent makes to the store and review the log each week for entries that look suspicious.",
+        "correct": false,
+        "why": "Weekly log review detects poisoned entries after other sessions have already acted on them."
+      },
+      {
+        "text": "Keep policies in a store attached read-only, and give agent-written notes a separate store with its own review.",
+        "correct": true,
+        "why": "Read-only access is enforced at the filesystem level, so injected content cannot alter trusted reference material; separating stores by trust level limits what a poisoned note can affect."
+      },
+      {
+        "text": "Shorten sessions so that each one reads fewer tickets and therefore has fewer opportunities to be injected.",
+        "correct": false,
+        "why": "A single ticket was enough; session length does not change whether untrusted input can write to trusted memory."
+      }
+    ]
+  }
+]

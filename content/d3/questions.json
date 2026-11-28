@@ -1,0 +1,544 @@
+[
+  {
+    "id": "d3-q01",
+    "lesson": "3.1",
+    "difficulty": 2,
+    "stem": "A team exports both Anthropic SDK spans and Claude API spans for its Messages API service to one observability platform. Their token dashboard sums `gen_ai.usage.input_tokens` plus the cache-read and cache-write attributes over every span named `anthropic.messages.create`. The dashboard reports roughly 2.6 times the input tokens shown by the Usage and Cost Analytics API for the same week, and the gap is largest on routes with heavy prompt caching. Which change best corrects the dashboard?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Switch the telemetry destination to Full content so the platform can re-tokenize prompts and compute its own exact counts.",
+        "correct": false,
+        "why": "Content mode controls whether prompts and responses are exported; it does not change how usage attributes are counted and adds a privacy exposure for no benefit."
+      },
+      {
+        "text": "Treat the dashboard as correct and the Analytics API as lagging, since analytics data can take hours to refresh.",
+        "correct": false,
+        "why": "The refresh delay affects the most recent hours, not a completed week, and the Analytics API is the reconciliation source while exported spans are best effort."
+      },
+      {
+        "text": "Sum only the server-kind spans, stop adding cache attributes to input, and deduplicate on trace and span ID.",
+        "correct": true,
+        "why": "Client and server spans both carry the request's usage, `gen_ai.usage.input_tokens` already includes cache reads and writes, and spans can be delivered more than once; all three inflate the total."
+      },
+      {
+        "text": "Lower the head sampling rate so fewer spans arrive, then scale the totals back up by the sampling factor.",
+        "correct": false,
+        "why": "Sampling reduces volume but keeps the same double counting per request, so the ratio to the true figure is unchanged."
+      }
+    ]
+  },
+  {
+    "id": "d3-q02",
+    "lesson": "3.1",
+    "difficulty": 2,
+    "stem": "A multi-turn support agent uses prompt caching on a long system prompt and twelve tool definitions. After a harness refactor, `cache_read_input_tokens` is near zero on every turn after the first while `cache_creation_input_tokens` stays high, and input cost has tripled. The team enables cache diagnostics, passing each previous response ID. Turn two onward returns a `cache_miss_reason` of type `tools_changed` with a large missed-token estimate. Which change best restores cache reads?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Send the same tools in a fixed order on every turn, serialized deterministically.",
+        "correct": true,
+        "why": "`tools_changed` means the tools array differs between consecutive requests; because tools come first in the cache prefix, a reordered or re-serialized tool list invalidates everything after it."
+      },
+      {
+        "text": "Switch the cache breakpoints to the one-hour lifetime so entries survive between turns.",
+        "correct": false,
+        "why": "A longer lifetime helps only when requests match and the entry expired; here the request itself changed, so each turn would write a new, more expensive entry."
+      },
+      {
+        "text": "Move the per-request timestamp out of the system prompt and into the latest user message.",
+        "correct": false,
+        "why": "That is the fix for `system_changed`; the diagnostics identified the tools array as the first point of divergence."
+      },
+      {
+        "text": "Stop truncating older turns so that the message history is strictly append-only.",
+        "correct": false,
+        "why": "That addresses `messages_changed`, which is reported only when model, system and tools all match."
+      }
+    ]
+  },
+  {
+    "id": "d3-q03",
+    "lesson": "3.1",
+    "difficulty": 2,
+    "stem": "A healthcare-adjacent SaaS company runs its Messages API workload in an organization with a zero-data-retention arrangement. On-call engineers cannot diagnose wrong answers because spans contain only metadata. An engineer proposes switching the organization-wide telemetry destination, which points at a general-purpose third-party observability platform used by the whole company, to Full content. The security lead objects that this would break ZDR. Which response is most accurate and appropriate?",
+    "select": 1,
+    "options": [
+      {
+        "text": "The change is impossible, because the API rejects Full content export for any organization with a ZDR arrangement.",
+        "correct": false,
+        "why": "ZDR organizations can use Full content; for Messages API requests the API holds exported content in memory only until delivery."
+      },
+      {
+        "text": "The change is safe as proposed, because the ZDR arrangement extends to any platform that receives spans from the Claude API.",
+        "correct": false,
+        "why": "After delivery the content is held by the chosen service under that service's own retention and access controls, outside Anthropic's arrangement."
+      },
+      {
+        "text": "Keep metadata-only export and add a system prompt instruction telling the model to restate the user's question without personal data in each answer.",
+        "correct": false,
+        "why": "A prompt instruction is not an enforceable privacy control and does not supply the missing debugging evidence in a controlled way."
+      },
+      {
+        "text": "ZDR is not the blocker; the content would sit in the vendor's store, so scope it to an approved destination only.",
+        "correct": true,
+        "why": "The real constraint is the backend's retention and access rules, so content capture should be scoped by workspace and destination to a store approved for the data class."
+      }
+    ]
+  },
+  {
+    "id": "d3-q04",
+    "lesson": "3.1",
+    "difficulty": 1,
+    "stem": "A policy-question assistant retrieves passages from a document index and answers with citations. Users report answers that quote the wrong coverage limit. The team's logs hold the user question, the final answer text, token counts and latency for each request, and nothing else. Engineers cannot tell whether the correct passage was missing from the context or was present and ignored. Which instrumentation change best enables that diagnosis for future incidents?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Ask the model to append a confidence score and a short explanation of its reasoning to every answer, and log both.",
+        "correct": false,
+        "why": "A self-reported score and explanation are generated text, not a record of what was retrieved or cited, so they cannot separate retrieval failure from generation failure."
+      },
+      {
+        "text": "Record per request the retrieval query, chunk IDs and scores, index version and cited sources, by trace ID.",
+        "correct": true,
+        "why": "These fields show whether the right passage was retrieved and whether it was used, which is exactly the distinction the team cannot currently make."
+      },
+      {
+        "text": "Raise trace sampling to 100% so that every request, including the wrong answers, has a stored trace.",
+        "correct": false,
+        "why": "More traces with the same missing fields still do not show what was retrieved."
+      },
+      {
+        "text": "Log the sampling parameters and model ID on every request so wrong answers can be reproduced offline.",
+        "correct": false,
+        "why": "Reproduction settings help replay, but without the retrieved context the replay cannot explain the original failure, and the index may have changed since."
+      }
+    ]
+  },
+  {
+    "id": "d3-q05",
+    "lesson": "3.1",
+    "difficulty": 2,
+    "stem": "A multi-tenant research agent built on the Agent SDK serves forty business customers from one deployment. When a customer reports a bad run, engineers find the agent's spans as isolated root traces in the tracing backend, with no link to the originating web request, and all telemetry carries the same identity: the service's own credential. They cannot answer which tenant or which prompt version a failing tool call belonged to. Which two changes best close the gap? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Call the agent inside the application's active request span so trace context propagates.",
+        "correct": true,
+        "why": "The SDK injects the W3C trace context into the child process when a span is active, so the agent's spans nest under the web request instead of forming a separate root."
+      },
+      {
+        "text": "Add request ID and session ID as labels on every token and cost metric so each data point is traceable.",
+        "correct": false,
+        "why": "Unbounded identifiers on metric labels explode cardinality; such IDs belong on spans and events."
+      },
+      {
+        "text": "Attach tenant, end-user reference and prompt version as resource attributes on each agent call.",
+        "correct": true,
+        "why": "Identity attributes reflect the service credential by default, so tenant and version must be injected per call to make spans and events attributable."
+      },
+      {
+        "text": "Enable raw API body logging fleet-wide so tenant names can be searched in conversation text.",
+        "correct": false,
+        "why": "This exports whole conversation histories to solve an attribution problem that structured attributes solve, and it depends on tenant names happening to appear in content."
+      },
+      {
+        "text": "Instruct the agent in its system prompt to state the tenant name and prompt version in its final message.",
+        "correct": false,
+        "why": "Model-reported identifiers are unreliable and absent whenever a run fails before the final message; attribution has to come from instrumentation."
+      }
+    ]
+  },
+  {
+    "id": "d3-q06",
+    "lesson": "3.1",
+    "difficulty": 3,
+    "stem": "A fintech organization has a Legacy zero-data-retention arrangement and has run a client-side agent loop on the Messages API for a year. To simplify operations, a team moves the loop to Claude Managed Agents and schedules a nightly reprocessing job on the Batch API. Everything works and no request is rejected. In an audit, the team states that all customer conversation content remains under ZDR because the organization setting has not changed. Which assessment is correct?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Both features are stateful and outside ZDR, which does not reject them; verify eligibility rather than errors.",
+        "correct": true,
+        "why": "Managed Agents transcripts persist until deleted and Batch stores jobs; under Legacy ZDR the API does not block ineligible features, so eligibility must be checked against the feature table."
+      },
+      {
+        "text": "The statement holds, because the API would have returned a 400 error for any feature that is not covered by the organization's arrangement.",
+        "correct": false,
+        "why": "Automatic rejection of ineligible features is the behavior under HIPAA readiness, not under Legacy ZDR."
+      },
+      {
+        "text": "The statement holds provided the telemetry destination for these workspaces stays in Metadata only mode.",
+        "correct": false,
+        "why": "Content mode governs what is exported to the team's observability platform; it has no effect on what Anthropic retains for stateful features."
+      },
+      {
+        "text": "Only the Batch job is outside ZDR; Managed Agents sessions are covered because they call the same models as the Messages API.",
+        "correct": false,
+        "why": "Managed Agents is not ZDR-eligible (self-hosted deployments aside) because sessions are stateful resources whose transcripts persist."
+      }
+    ]
+  },
+  {
+    "id": "d3-q07",
+    "lesson": "3.2",
+    "difficulty": 1,
+    "stem": "A contract-summary service defines its availability SLI as the share of Messages API requests that return HTTP 200, with a 99.9% SLO that has been met every week. Support tickets nevertheless describe summaries that end mid-sentence. Traces for the affected requests show a 200 status and a stop reason indicating the maximum output length was reached. Which change to monitoring best makes this failure visible?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Tighten the availability SLO from 99.9% to 99.99% so that smaller numbers of failures trigger an alert.",
+        "correct": false,
+        "why": "The truncated responses are counted as good events, so a tighter target on the same indicator still sees nothing."
+      },
+      {
+        "text": "Add a latency alert on total response time, since truncated responses take longer to generate than complete ones.",
+        "correct": false,
+        "why": "Latency does not identify truncation; a response that hits the length limit is not reliably slower than a complete long answer."
+      },
+      {
+        "text": "Send a weekly sample of responses to a reviewer who checks whether summaries read as complete.",
+        "correct": false,
+        "why": "Manual review is slow and partial when a deterministic field on every response already identifies the failure."
+      },
+      {
+        "text": "Count a response as good only with an acceptable stop reason, and chart the stop-reason mix by route.",
+        "correct": true,
+        "why": "The stop reason is already in the telemetry; counting length stops as bad events makes the SLI reflect what users received."
+      }
+    ]
+  },
+  {
+    "id": "d3-q08",
+    "lesson": "3.2",
+    "difficulty": 2,
+    "stem": "A chat assistant has a 99.9% availability SLO over 30 days. Its only alert pages on-call whenever the error rate over the last five minutes exceeds 0.1%. Last month the team received 27 pages; every one cleared within minutes, the monthly error budget was barely touched, and engineers have started acknowledging pages without investigating. A real two-hour partial outage was noticed late for that reason. Which change best improves the alerting?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Page on error-budget burn rate, requiring both a long and a short window to exceed it, and ticket slow burns.",
+        "correct": true,
+        "why": "Multiwindow burn-rate alerting pages only when a meaningful share of the budget is being consumed and is still being consumed, restoring precision without losing real outages."
+      },
+      {
+        "text": "Keep the rule but add a one-hour duration clause so it only fires when the condition holds continuously.",
+        "correct": false,
+        "why": "A fixed duration does not scale with severity and resets on any brief recovery, so severe intermittent outages are detected late or not at all."
+      },
+      {
+        "text": "Raise the paging threshold to a 1% five-minute error rate so that minor blips stop firing.",
+        "correct": false,
+        "why": "This silences noise by ignoring slow, sustained burns that can exhaust the budget while staying under the threshold."
+      },
+      {
+        "text": "Evaluate the 0.1% threshold over a 36-hour window so short spikes are averaged away.",
+        "correct": false,
+        "why": "A long single window improves precision but keeps firing long after an incident ends and is slow to detect a sharp outage."
+      }
+    ]
+  },
+  {
+    "id": "d3-q09",
+    "lesson": "3.2",
+    "difficulty": 3,
+    "stem": "A document-triage agent calls a model by a fixed model ID and has had no prompt, tool or harness deploy for five weeks. Over the past ten days, average tool calls per task rose from 3.1 to 4.4 and escalations to humans rose by a third; availability and latency SLOs are green. One engineer argues that because the model ID is pinned, the model cannot have changed and the cause must be user behavior. Which action should the team take first?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Switch all traffic to a different model family until the metrics return to their earlier range.",
+        "correct": false,
+        "why": "This is a blunt change made before the cause is known; it introduces a second variable and may itself shift behavior."
+      },
+      {
+        "text": "Accept the engineer's reasoning and tighten the system prompt to discourage extra tool calls.",
+        "correct": false,
+        "why": "A pinned ID fixes the weights but not the serving infrastructure, the retrieval data or the input mix, so the reasoning skips diagnosis and patches a symptom."
+      },
+      {
+        "text": "Replay the fixed canary set on production against its baseline, and check intent mix by cohort.",
+        "correct": true,
+        "why": "Fixed inputs separate a system-side change from a traffic-side one, and cohort shares reveal mix shift; this classifies the drift before anyone acts on an assumption."
+      },
+      {
+        "text": "Open a support case stating that the model has regressed and wait for confirmation before investigating further.",
+        "correct": false,
+        "why": "Escalating upstream may become appropriate, but only with evidence from a controlled comparison and request IDs; nothing yet shows where the change is."
+      }
+    ]
+  },
+  {
+    "id": "d3-q10",
+    "lesson": "3.2",
+    "difficulty": 2,
+    "stem": "A platform team issues one API key per internal product, each in its own workspace. Over a weekend, a retry bug in one product's agent harness multiplied its token consumption sixfold. The team learned of it on Tuesday from a finance report. Leadership now requires that a runaway product is noticed within minutes and that no single product can exceed its monthly allocation. Which two controls best meet both requirements? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Poll the Usage and Cost Analytics API every few minutes and page when a key's daily total doubles.",
+        "correct": false,
+        "why": "That data typically refreshes hours after the usage, so it suits confirmation and attribution but cannot meet a within-minutes detection requirement on its own."
+      },
+      {
+        "text": "Alert on token rate per key against that key's own baseline, from request telemetry.",
+        "correct": true,
+        "why": "Per-response usage is available in seconds, and a per-entity baseline catches a sixfold change in one product that a global threshold would dilute."
+      },
+      {
+        "text": "Add a system prompt instruction in every product telling the agent to minimize tool calls and stop early.",
+        "correct": false,
+        "why": "The spike came from harness retries, and a prompt instruction is neither a detector nor an enforceable cap."
+      },
+      {
+        "text": "Set a spend limit on each product's workspace sized to its monthly allocation.",
+        "correct": true,
+        "why": "An enforced limit outside the model bounds the damage regardless of what the harness does, which an alert alone cannot."
+      },
+      {
+        "text": "Request a higher rate-limit tier so that the retrying product no longer receives rate-limit errors.",
+        "correct": false,
+        "why": "Higher limits remove one of the few brakes on the runaway and increase the possible spend."
+      }
+    ]
+  },
+  {
+    "id": "d3-q11",
+    "lesson": "3.2",
+    "difficulty": 2,
+    "stem": "A B2B writing assistant serves 150 tenants through one Claude service. The cost dashboard shows a single line, total daily spend, which has been flat for a month, and a cost alert at 130% of the trailing average has never fired. During a quarterly review, finance finds that one tenant's spend tripled after it enabled an automated integration, while two large tenants reduced usage. Which change to the monitoring best prevents this from going unnoticed again?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Lower the total-spend alert threshold from 130% to 110% of the trailing average.",
+        "correct": false,
+        "why": "The total did not move at all, so no threshold on the aggregate would have fired."
+      },
+      {
+        "text": "Break cost down by tenant and alert on deviation from each tenant's own baseline.",
+        "correct": true,
+        "why": "Offsetting movements cancel in a total; per-tenant series with a per-entity baseline expose the tripled tenant directly."
+      },
+      {
+        "text": "Add a second dashboard line for total daily request count so cost changes can be compared with traffic.",
+        "correct": false,
+        "why": "Total requests is another aggregate and would show the same offsetting effect."
+      },
+      {
+        "text": "Route all tenants to a smaller model so that any single tenant's increase has less effect on the bill.",
+        "correct": false,
+        "why": "This changes product quality to reduce exposure and still leaves the team unable to see which tenant changed."
+      }
+    ]
+  },
+  {
+    "id": "d3-q12",
+    "lesson": "3.2",
+    "difficulty": 1,
+    "stem": "An engineering organization runs Claude Code for 400 developers and several Messages API services, each in its own workspace. Finance wants a monthly chargeback figure per workspace that matches the invoice. The platform team currently produces it by summing the `claude_code.cost.usage` metric and by multiplying token counts from exported spans by list prices; the result is off by several percent each month. Which source should the team use for the chargeback figure?",
+    "select": 1,
+    "options": [
+      {
+        "text": "The Usage and Cost Analytics API grouped by workspace, queried for months that have fully settled.",
+        "correct": true,
+        "why": "It is the billing-grade source for attribution; the cost metric is documented as an approximation and spans are delivered on a best-effort basis."
+      },
+      {
+        "text": "The span-derived totals, after raising trace sampling to 100% so that no request is missed.",
+        "correct": false,
+        "why": "Even unsampled, API span delivery is best effort and may duplicate, so spans are not a complete ledger."
+      },
+      {
+        "text": "The `claude_code.cost.usage` metric, after switching the exporter to cumulative temporality.",
+        "correct": false,
+        "why": "Temporality changes how counters are reported, not the fact that the metric is an estimate and covers only Claude Code."
+      },
+      {
+        "text": "Request counts per workspace multiplied by the fleet-wide average cost per request.",
+        "correct": false,
+        "why": "Cost per request varies widely with model, context size and caching, so an average misallocates spend between workspaces."
+      }
+    ]
+  },
+  {
+    "id": "d3-q13",
+    "lesson": "3.3",
+    "difficulty": 2,
+    "stem": "An agent platform produces 1.5 million traces a day and keeps 1% by head sampling to stay within its storage budget. A failure in which the agent loops for more than thirty tool calls affects about 0.3% of tasks and is expensive when it happens, yet engineers rarely find a stored example to inspect. The team also needs to keep estimating overall latency and loop-depth distributions. Storage cannot grow materially. Which two changes best fit? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Add a tail-sampling policy that keeps traces with errors or tool calls above the loop threshold.",
+        "correct": true,
+        "why": "Only a decision made after the trace completes can select on what happened in it, so rare loops are retained without storing everything."
+      },
+      {
+        "text": "Raise head sampling to 100% for one week each month to collect enough looping traces.",
+        "correct": false,
+        "why": "This exceeds the storage budget during that week and leaves the other three weeks with the original blind spot."
+      },
+      {
+        "text": "Keep a small uniform random sample alongside the policy, and record each trace's sampling probability.",
+        "correct": true,
+        "why": "A known-probability baseline preserves unbiased distribution estimates that the failure-biased tail set cannot provide."
+      },
+      {
+        "text": "Sample individual spans at 10% instead of whole traces so more tasks are represented.",
+        "correct": false,
+        "why": "Span-level sampling produces incomplete traces, so loop length and tool sequences can no longer be reconstructed."
+      },
+      {
+        "text": "Keep the 1% head sample and enable full content capture on it so each stored trace is more informative.",
+        "correct": false,
+        "why": "Richer content does not change which traces are kept; the looping tasks are still mostly dropped."
+      }
+    ]
+  },
+  {
+    "id": "d3-q14",
+    "lesson": "3.3",
+    "difficulty": 3,
+    "stem": "A team introduces tail sampling for its extraction agent: every trace with a failed validation is kept, and 2% of the rest. A week later a new dashboard built on the trace store shows a task failure rate of 34%, and leadership asks for an incident review. Upstream request counters, which are not sampled, show about 1% of tasks failing, unchanged from the previous month. What is the most likely explanation, and the right correction?",
+    "select": 1,
+    "options": [
+      {
+        "text": "The tail sampler is misconfigured and is dropping successful traces; fix it so the store reflects true proportions.",
+        "correct": false,
+        "why": "The sampler is doing what it was configured to do; a store that over-represents failures is the intended result of the policy."
+      },
+      {
+        "text": "Duplicate span delivery is inflating failure counts; deduplicate on trace ID and span ID.",
+        "correct": false,
+        "why": "Duplicates would affect failed and successful traces alike and cannot produce a thirty-fold distortion in the ratio."
+      },
+      {
+        "text": "The upstream counters are missing failures that only traces can see; treat 34% as the real rate.",
+        "correct": false,
+        "why": "The 34% figure matches what a 100% versus 2% policy yields from a 1% true rate, so it is an artifact rather than a discovery."
+      },
+      {
+        "text": "The rate comes from a failure-biased sample; use pre-sampling counters or probability weights.",
+        "correct": true,
+        "why": "With all failures and 2% of successes stored, failures are about a third of the store; rates must come from unsampled counts or inverse-probability weighting."
+      }
+    ]
+  },
+  {
+    "id": "d3-q15",
+    "lesson": "3.3",
+    "difficulty": 2,
+    "stem": "Task success for an invoice-processing agent fell from 96% to 93% over three weeks, with no single deploy aligned to the drop. Two engineers have each read about twenty failed traces and report unrelated-looking problems: a vendor lookup timeout here, a misread total there. Every trace is tagged with tenant, document type, prompt version, model and the first tool that returned an error. Which analysis should the team run first?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Have both engineers read another fifty failed traces each and compare notes on recurring themes.",
+        "correct": false,
+        "why": "More individual reading scales poorly and still cannot show which attributes are over-represented relative to healthy traffic."
+      },
+      {
+        "text": "Re-run the failed inputs several times with identical settings to see which failures reproduce.",
+        "correct": false,
+        "why": "Reproduction is a debugging step for a specific failure; it does not reveal what the failing population has in common."
+      },
+      {
+        "text": "For each tag value, compare its share among failed tasks with its share of all tasks, then rank.",
+        "correct": true,
+        "why": "A cohort comparison surfaces the attribute that is over-represented in failures, which is the pattern individual traces cannot show."
+      },
+      {
+        "text": "Add an LLM judge to score every production response and alert when the average score falls.",
+        "correct": false,
+        "why": "The success metric already shows the drop; another aggregate score adds cost without locating the cohort responsible."
+      }
+    ]
+  },
+  {
+    "id": "d3-q16",
+    "lesson": "3.3",
+    "difficulty": 3,
+    "stem": "A team runs multiagent sessions on Claude Managed Agents and exports API spans to its observability platform. Its per-session report groups spans by trace ID and sums the token usage attributes found on every span in the group. The report shows some sessions costing far less than the session's own usage total and others far more. Sessions often receive follow-up requests hours later, and the destination occasionally redelivers spans. Which two changes best correct the report? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Group spans by the session ID attribute across traces, using the conversation ID to separate threads.",
+        "correct": true,
+        "why": "A session's spans can sit in several traces, for example when a later request starts a new root, so trace ID undercounts; the session ID reassembles it."
+      },
+      {
+        "text": "Group spans whose start times fall within a few minutes of each other into one session.",
+        "correct": false,
+        "why": "Time adjacency merges concurrent sessions and splits sessions with long pauses, when an exact identifier is available."
+      },
+      {
+        "text": "Sum usage only on model-request and outcome-evaluation spans, deduplicated by trace ID and span ID.",
+        "correct": true,
+        "why": "Usage attributes repeat on several levels of the span tree and spans are delivered at least once, so summing everything overcounts."
+      },
+      {
+        "text": "Switch the destination to Full content so token counts can be recomputed from the exported messages.",
+        "correct": false,
+        "why": "Content export adds exposure and does not fix grouping or double counting; the usage attributes are already present."
+      },
+      {
+        "text": "Raise the sampling rate so that every span of every session is delivered exactly once.",
+        "correct": false,
+        "why": "Sampling rate does not change delivery semantics; duplicates and best-effort loss remain."
+      }
+    ]
+  },
+  {
+    "id": "d3-q17",
+    "lesson": "3.3",
+    "difficulty": 2,
+    "stem": "While investigating a complaint, an engineer on a claims agent finds three traces in which the agent issued a payout recommendation without calling the `verify_policy` tool. The traces came from the error-sampled store. The engineer proposes pausing the roadmap to rewrite the system prompt, describing the skipped verification as the system's biggest problem. The service handles 80,000 tasks a day. Which action should the team take first?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Search the error-sampled store for further examples to confirm that the pattern is widespread.",
+        "correct": false,
+        "why": "That store over-represents failures by design, so counts from it cannot establish prevalence in the population."
+      },
+      {
+        "text": "Express the skip as a query over tool spans and measure its rate on a representative sample.",
+        "correct": true,
+        "why": "A predicate measured on unbiased data gives prevalence and the affected cohorts, which is what prioritization needs before effort is committed."
+      },
+      {
+        "text": "Ship the prompt rewrite immediately, since a skipped verification is serious regardless of frequency.",
+        "correct": false,
+        "why": "Without knowing how often and where it happens, the team cannot tell whether the rewrite helps, and a prompt change is not an enforcement mechanism anyway."
+      },
+      {
+        "text": "Ask an LLM to review a day of traces and report how many show poor verification behavior.",
+        "correct": false,
+        "why": "An uncalibrated labeler with a vague criterion yields an untrustworthy count when an exact structural query is possible."
+      }
+    ]
+  },
+  {
+    "id": "d3-q18",
+    "lesson": "3.3",
+    "difficulty": 1,
+    "stem": "A coding-assistant service keeps a uniform 1% of traces. Three consumer-scale tenants generate 95% of traffic. A regulated enterprise tenant sends about 400 tasks a day and reports that a tenth of its tasks fail on a proprietary file format. The trace store holds roughly four of that tenant's traces per day, and none from the last week shows the failure. Which change to the sampling strategy best addresses this?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Raise the uniform rate to 5% for all tenants so the enterprise tenant contributes more traces.",
+        "correct": false,
+        "why": "This multiplies storage five-fold, mostly for the three large tenants, and still leaves about twenty traces a day for the small one."
+      },
+      {
+        "text": "Leave sampling unchanged and ask the tenant to send request IDs for each failing task.",
+        "correct": false,
+        "why": "Request IDs do not help if the corresponding traces were never kept, and it makes the customer the monitoring system."
+      },
+      {
+        "text": "Replace trace sampling with aggregate metrics, which cover every tenant's requests in full.",
+        "correct": false,
+        "why": "Metrics would show the failure rate but not the tool sequences needed to understand it; both are needed."
+      },
+      {
+        "text": "Stratify by tenant, with a higher rate or a minimum kept count for the low-volume tenants.",
+        "correct": true,
+        "why": "Uniform sampling is proportional to volume; a per-segment rate or floor keeps small, important segments visible at little extra cost."
+      }
+    ]
+  }
+]

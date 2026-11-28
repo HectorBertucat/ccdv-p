@@ -1,0 +1,28 @@
+{
+  "id": 3,
+  "title": "Observability and Production Monitoring",
+  "weight": 12,
+  "summary": "This domain tests whether you can make a live Claude system explainable and watchable: instrument agent loops, tool calls, tokens, cache behavior and grounding without violating privacy constraints; define SLIs, SLOs and alerts that reflect what users actually experience; and analyze traces in bulk to find and size systemic failures. Where CCDV-F asks you to read a single trace and name the failure, CCDV-P asks what to emit, what to alert on, how sampling changes what the numbers mean, and how to tell drift, mix shift and anomalous usage apart on a system that returns HTTP 200.",
+  "glossary": [
+    { "term": "Trace", "def": "The full record of one request or task through the system, made of spans that share a trace ID. For an agent, one trace should cover the application request, every model request and every tool call." },
+    { "term": "Span", "def": "One timed step inside a trace, such as a model request or a tool call, carrying attributes like model, token usage, stop reason and error type." },
+    { "term": "Trace context propagation", "def": "Passing the trace ID and parent span ID between processes, using the W3C traceparent header, so spans from your application, the SDK and the API join into one tree." },
+    { "term": "Telemetry destination", "def": "An OTLP/HTTP endpoint that an admin registers in the Claude Console so the Claude API sends server-side spans for selected workspaces to an observability platform (beta as of November 2026)." },
+    { "term": "Content mode", "def": "The setting on a telemetry destination or SDK client that decides whether spans carry only metadata (the default) or also prompts and responses." },
+    { "term": "Zero data retention (ZDR)", "def": "An arrangement under which Anthropic does not store prompts or responses at rest after the API response is returned. It applies only to eligible features and does not govern data you export to your own backends." },
+    { "term": "Cache read ratio", "def": "Cache-read input tokens divided by total input tokens (uncached plus cache reads plus cache writes). A sudden fall signals a changed prefix or expired entries." },
+    { "term": "Cache diagnostics", "def": "A Messages API feature that compares a request with the previous one, identified by its message ID, and reports where the prompt prefix first diverged as a cache miss reason." },
+    { "term": "Grounding traceability", "def": "Recording, per request, the retrieval query, the IDs and scores of retrieved sources, the index version and the sources actually cited, so a wrong answer can be attributed to retrieval or to generation." },
+    { "term": "Service level indicator (SLI)", "def": "A measured ratio of good events to valid events that reflects user experience, such as the share of answers that complete with an acceptable stop reason." },
+    { "term": "Service level objective (SLO)", "def": "The target value for an SLI over a time window, for example 99.5% over 30 days." },
+    { "term": "Error budget", "def": "The amount of failure an SLO permits, equal to one minus the SLO target, over the SLO window." },
+    { "term": "Burn rate", "def": "How fast the error budget is being consumed relative to the rate that would spend it exactly over the SLO window. Burn rate 1 exhausts the budget at the end of the window." },
+    { "term": "Multiwindow burn-rate alert", "def": "An alert that fires only when both a long and a short window exceed a burn-rate threshold, giving significance from the long window and fast reset from the short one." },
+    { "term": "Quality drift", "def": "A change in output quality or behavior over time without a corresponding change in error rate, caused by changes to prompts, tools, retrieval data, the model, serving infrastructure or the input mix." },
+    { "term": "Canary (golden) set", "def": "A fixed set of inputs replayed on a schedule against the production configuration and compared with a stored baseline, isolating system change from traffic change." },
+    { "term": "Head sampling", "def": "A sampling decision made at the start of a trace, usually a fixed probability derived from the trace ID. Cheap and unbiased, but unable to guarantee that failures are kept." },
+    { "term": "Tail sampling", "def": "A sampling decision made after a trace completes, based on its content, such as errors, latency or attributes. Retains rare failures at the cost of a stateful pipeline and a biased sample." },
+    { "term": "Failure cohort", "def": "A group of failed traces that share an attribute value, such as a tenant, tool, prompt version or document type, identified by comparing its share among failures with its share overall." },
+    { "term": "Mix shift", "def": "A change in an aggregate metric caused by a change in the proportions of cohorts in the traffic rather than by a change in any cohort's own performance." }
+  ]
+}

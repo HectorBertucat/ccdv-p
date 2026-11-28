@@ -1,0 +1,28 @@
+{
+  "id": 5,
+  "title": "Evaluation Engineering and Quality Assurance",
+  "weight": 12,
+  "summary": "This domain tests whether you can run evaluation as a production system: offline suites that gate prompt, model and agent releases, LLM judges whose verdicts have been measured against human labels, and online measurement on live traffic. CCDV-F asks you to construct an evaluation for a stated quality goal; CCDV-P asks whether an existing evaluation still deserves trust (noise, contamination, saturation, judge bias, judge drift, underpowered experiments) and what to do first when it does not.",
+  "glossary": [
+    { "term": "Golden set", "def": "A curated, versioned set of inputs with trusted expected outputs or grading criteria, used as the fixed reference for offline evaluation. Its value depends on labels being correct and on the set staying representative of production." },
+    { "term": "Regression suite", "def": "Tasks the system already handles, expected to pass at nearly 100%. A drop means something broke; a pass says nothing about improvement." },
+    { "term": "Capability eval", "def": "Tasks the system currently struggles with, deliberately starting at a low pass rate so that there is headroom to measure improvement. High-scoring capability tasks graduate into the regression suite." },
+    { "term": "Saturation", "def": "The state in which a suite is passed almost completely, so it can still detect regressions but can no longer distinguish a better candidate from the current one." },
+    { "term": "Contamination", "def": "Any path by which the system under test has effectively seen the test: golden items reused as few-shot examples, prompts tuned repeatedly against the same items, shared state between trials, or answers reachable by a web-enabled agent." },
+    { "term": "Behavioral check", "def": "A pass/fail assertion on a required or forbidden behaviour (refuses out-of-scope requests, never calls the write tool without confirmation, always cites a source), usually graded in code and treated as a hard gate." },
+    { "term": "Evaluation gate", "def": "A CI/CD step that runs the suite and blocks the release through a deterministic mechanism (exit status, required check) when release criteria are not met." },
+    { "term": "Trial", "def": "One attempt at one task. Because outputs vary between runs, several trials per task are needed to estimate a task's pass rate." },
+    { "term": "pass@k and pass^k", "def": "pass@k is the probability of at least one success in k trials; pass^k is the probability that all k trials succeed. Customer-facing agents that must work every time are judged on pass^k." },
+    { "term": "Precision@k and recall@k", "def": "Precision@k is the share of the top k retrieved items that are relevant; recall@k is the share of all relevant items that appear in the top k. They grade the retrieval stage independently of the generated answer." },
+    { "term": "Groundedness (faithfulness)", "def": "The share of claims in a generated answer that are supported by the retrieved context. It grades the generation stage and can be perfect while the answer is still wrong, if the context was wrong." },
+    { "term": "Standard error of the mean", "def": "The expected run-to-run spread of an eval score given the number of items. A 95% confidence interval is roughly the score plus or minus 1.96 standard errors." },
+    { "term": "Paired comparison", "def": "Comparing two variants item by item on the same test set, so that variance from question difficulty cancels and only the differences in response remain." },
+    { "term": "Calibration set", "def": "A frozen set of outputs with trusted human labels, used to measure how well an LLM judge agrees with people and re-run whenever the judge prompt or judge model changes." },
+    { "term": "Cohen's kappa", "def": "Agreement between two raters corrected for the agreement expected by chance: (observed - expected) / (1 - expected). It exposes a judge that looks accurate only because one label dominates." },
+    { "term": "Position bias", "def": "A judge's tendency in pairwise comparison to favour a response because of where it appears rather than what it says. Controlled by randomising or swapping order and measured by checking verdict consistency across both orders." },
+    { "term": "Judge drift", "def": "A change in a judge's scoring behaviour over time, typically because the judge model version or judge prompt changed, which breaks comparability with historical scores." },
+    { "term": "Guardrail metric", "def": "A metric in an A/B test that must not degrade (safety flags, escalation rate, latency, cost) even when the primary metric improves. A breach blocks the launch." },
+    { "term": "Statistical power", "def": "The probability that an experiment detects an effect of a given size when it really exists. Low power means both missed improvements and unreliable 'wins'." },
+    { "term": "Novelty effect", "def": "A temporary change in user behaviour caused by something being new rather than better, which inflates or deflates early A/B results and decays over time." }
+  ]
+}

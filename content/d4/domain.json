@@ -1,0 +1,28 @@
+{
+  "id": 4,
+  "title": "Advanced Debugging and Incident Response",
+  "weight": 10,
+  "summary": "This domain tests whether you can read evidence from a failing production Claude system and locate the fault among model output, agent harness, tools and data, including refusals, non-deterministic failures and retrieval-grounding errors. It then tests incident judgement: triage, mitigation before root cause, rollback, communication, and turning the incident into regression evaluations, monitoring and postmortem actions. Foundations covers handling individual errors while building; here the system is live, the failure is intermittent or spread across agents, and the question is what to do first.",
+  "glossary": [
+    { "term": "Failure origin", "def": "The layer where a failure first went wrong: model output, agent harness, tools or data. Diagnosis means finding the first bad step in the trace, not the step where the symptom became visible." },
+    { "term": "Agent harness", "def": "The code around the model that makes it an agent: the loop, message assembly, stop-reason handling, context management, retries and routing. Harness faults often look like model quality problems from outside." },
+    { "term": "Request replay", "def": "Re-sending the exact captured production request (model ID, system prompt, tools, messages) directly to the API. If the failure reproduces at the production rate the cause is inside the request; if not, it lies in harness, tool or data state." },
+    { "term": "Stop reason", "def": "The field on a successful Messages API response that says why generation ended, such as end_turn, max_tokens, tool_use, pause_turn, refusal or model_context_window_exceeded. Each value needs its own handling path." },
+    { "term": "Refusal", "def": "A successful HTTP 200 response with stop_reason refusal, returned when the model or a safety classifier declines. It is its own failure class: partial output is discarded and it is not fixed by retrying the same request on the same model." },
+    { "term": "stop_details", "def": "The object that accompanies a refusal and may name a policy category and an explanation. Both fields can be null, so code branches on the stop reason and treats the explanation as display text." },
+    { "term": "pause_turn", "def": "Stop reason returned when a server-tool loop reaches its iteration limit. The turn is continued by sending the assistant content back unchanged with the same tools and no new user message." },
+    { "term": "Request ID", "def": "The unique identifier returned in the request-id response header and in error bodies. Logging it on every call lets you correlate traces and gives Anthropic support what it needs to investigate." },
+    { "term": "Non-deterministic failure", "def": "A failure that appears in only a fraction of runs on the same input. It is characterised by a rate measured over many replays, and a fix is judged by the change in that rate." },
+    { "term": "Failure cohort", "def": "A subset of traffic that shares the failure, defined by an attribute such as version, tenant, session age, platform or time window. Cohort shape is often the strongest clue to the origin." },
+    { "term": "Error propagation", "def": "The way an early mistake in a multi-turn or multi-agent run is carried forward and amplified by later steps, so the visible error sits downstream of the cause." },
+    { "term": "Retrieval miss", "def": "A grounding failure in which the passage needed to answer never reached the model's context. It is fixed in chunking, querying, filtering or index coverage, not in the prompt." },
+    { "term": "Unfaithful generation", "def": "A grounding failure in which the correct passage was in context but the answer contradicts or goes beyond it. Quote extraction, per-claim citations and verification target this case." },
+    { "term": "Mitigation", "def": "An action that reduces user impact without needing the root cause, such as rollback, a feature flag, a fallback model, read-only mode or gating a tool. It comes before root-cause analysis." },
+    { "term": "Last known-good configuration", "def": "The most recent combination of prompt, model ID, tool definitions, harness and index that passed the evaluation gate and ran healthily in production. It is the rollback target." },
+    { "term": "Incident commander", "def": "The person who holds the overall state of an incident, assigns roles and keeps the living incident document. Operations changes the system; communications keeps stakeholders informed." },
+    { "term": "Rainbow deployment", "def": "Anthropic's term for running old and new agent versions simultaneously while traffic shifts gradually, so stateful agents in flight are not broken by a deploy or a rollback." },
+    { "term": "Blameless postmortem", "def": "A written, reviewed record of impact, timeline, mitigation, root causes and owned action items that examines system and process conditions instead of indicting individuals, while staying specific about what failed." },
+    { "term": "Regression evaluation", "def": "A test case, ideally built from a real failing transcript, that is expected to pass nearly always and gates releases so a fixed failure cannot silently return." },
+    { "term": "Consistency metric (all k trials pass)", "def": "The probability that every one of k repeated trials succeeds. It is the right measure for intermittent incidents because a metric based on any one trial succeeding hides occasional failures." }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "id": 1,
+  "title": "Advanced Agent Architecture and Orchestration",
+  "weight": 17,
+  "summary": "Domain 1 tests whether you can run agent architectures in production: deciding when several agents beat one, keeping long-running agents alive across crashes, deploys and model changes, choosing between workflow and agentic designs from live cost and quality data, and keeping context and tool catalogs under control. Foundations asked you to pick a pattern for a requirement; Professional gives you a running system with traces, token bills and incidents and asks which change fixes the failure without creating a new one.",
+  "glossary": [
+    { "term": "Supervisor/worker (orchestrator-subagent)", "def": "A lead agent decomposes a task, delegates pieces to subagents that each run in their own context, and synthesizes what they report. The lead holds the plan; workers hold the detail." },
+    { "term": "Context isolation", "def": "Each subagent runs in a separate conversation, so its tool calls and results never enter the parent's context. Only the brief goes down and only the final report comes back." },
+    { "term": "Delegation brief", "def": "The task message a lead agent sends to a subagent. It is the only context the worker receives, so it must state the objective, output format, tools and sources to use, and task boundaries." },
+    { "term": "Context-centric decomposition", "def": "Splitting work where context can be truly isolated (independent research threads, black-box verification) rather than by job role. Role-based splits lose context at every handoff." },
+    { "term": "Telephone game", "def": "Loss of fidelity when information is summarized at each hop between agents. Mitigated by having workers write full outputs to shared storage and return a lightweight reference." },
+    { "term": "Session thread", "def": "In a Claude Managed Agents multiagent session, the context-isolated event stream of one agent. The session-level stream is the primary thread; blocking requests from child threads are cross-posted to it." },
+    { "term": "Permission policy", "def": "Managed Agents setting that decides whether a server-executed tool call runs automatically (always_allow), pauses for a client decision (always_ask), or is evaluated per call by the server (auto)." },
+    { "term": "Approval gate", "def": "A deterministic pause before a tool call executes, resolved by a human or by policy code outside the model. It prevents an action; logging the action afterwards only detects it." },
+    { "term": "Session", "def": "The persisted conversation history of an agent run: prompts, tool calls, tool results and responses. In the Agent SDK it persists the conversation, not the filesystem." },
+    { "term": "SessionStore", "def": "Agent SDK adapter that mirrors session transcripts to external storage so another host can resume them. It mirrors transcripts only and its writes are best-effort." },
+    { "term": "File checkpointing", "def": "Agent SDK feature that backs up files before the Write, Edit and NotebookEdit tools change them so they can be rewound. It does not rewind the conversation, Bash side effects or remote systems." },
+    { "term": "Fork", "def": "Creating a new session that starts from a copy of an existing session's history. It branches the conversation only; file changes made by either branch are shared on disk." },
+    { "term": "Idempotent tool", "def": "A tool whose repeated call with the same key has the same effect as one call. It is what makes replay after a crash safe when the agent cannot know whether the earlier call landed." },
+    { "term": "Artifact handoff", "def": "Resuming work from durable outputs (progress file, checklist, git history, memory files) passed into a fresh session, instead of replaying a transcript. It survives host loss, compaction and model change." },
+    { "term": "Compaction", "def": "Replacing older turns of a conversation with a model-written summary so the task can continue in a smaller context. Lossy by design: anything not in the summary is gone from the model's view." },
+    { "term": "Context editing", "def": "Server-side rules that clear old tool results or thinking blocks from the prompt once a threshold is passed, leaving a placeholder. The client keeps its full history." },
+    { "term": "Memory tool", "def": "A client-side tool through which Claude reads and writes files under a /memories directory that your application stores. It carries knowledge across context resets and sessions." },
+    { "term": "Mid-conversation system message", "def": "A message with role system appended inside the messages array to add an operator-level instruction without editing the top-level system field, so the cached prefix stays valid." },
+    { "term": "Tool search (deferred loading)", "def": "Marking tool definitions with defer_loading so they stay out of the context window until Claude finds them through a tool search tool. Cuts baseline tokens and protects selection accuracy on large catalogs." },
+    { "term": "Programmatic tool calling", "def": "Claude writes code that calls your tools inside the code execution container, so intermediate tool results are processed in code and never enter the context window." }
+  ]
+}

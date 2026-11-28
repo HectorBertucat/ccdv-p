@@ -1,0 +1,28 @@
+{
+  "id": 6,
+  "title": "Cost and Latency Optimization at Scale",
+  "weight": 8,
+  "summary": "This domain tests whether you can read fleet-level usage, cost and latency data from a live Claude system and choose the lever that addresses the dominant driver: cache strategy, routing or cascades, batch versus realtime, per-tenant budgets, streaming, parallel tool execution, cache checkpoints and effort. CCDV-F asks you to apply one optimisation to one application; CCDV-P asks you to model the economics, predict the side effects on quality, cache reuse and latency, and enforce budgets with deterministic controls rather than prompt wording.",
+  "glossary": [
+    { "term": "Cost per completed task", "def": "Total spend on every request, retry and escalation needed to finish one unit of work, divided by the tasks that actually succeeded. It is the unit for comparing models, effort levels and cascades; cost per token or per request hides failures and extra turns." },
+    { "term": "Token profile", "def": "The per-route breakdown of a request into uncached input, cache writes, cache reads and output tokens. Each category is priced at its own rate, so the profile, not the total token count, determines which lever matters." },
+    { "term": "Cache write", "def": "Tokens stored in the prompt cache at a breakpoint. Billed above the base input price (1.25x for the 5-minute lifetime, 2x for the 1-hour lifetime) and reported in `cache_creation_input_tokens`." },
+    { "term": "Cache read", "def": "Tokens served from a previously written cache entry, billed at a fraction of the base input price and reported in `cache_read_input_tokens`. A read also refreshes the entry's lifetime at no extra charge." },
+    { "term": "Cache-read share", "def": "Cache-read tokens divided by total input tokens (reads plus writes plus uncached input) for a route or tenant. The primary cache health metric; a sudden drop means a prefix change, an expired entry or a routing change." },
+    { "term": "Cache breakpoint (checkpoint)", "def": "A `cache_control` marker that ends a cacheable prefix. Writes happen only at breakpoints, a request can carry up to four, and each must sit on the last block that is identical across the requests meant to share the entry." },
+    { "term": "Silent invalidator", "def": "Any per-request variation inside the cached prefix, such as a timestamp in the system prompt, reordered tools or non-deterministic JSON key order, that changes the prefix hash and turns every request into a cache write with no error." },
+    { "term": "Model routing", "def": "Choosing the model for a request before calling it, from a deterministic rule or a cheap classifier. The request is paid for once, so the risk is misrouting hard requests to a tier that fails them." },
+    { "term": "Cascade", "def": "Trying a cheaper configuration first, checking the result, and escalating to a stronger one only on failure. Escalated requests pay for both attempts and both latencies, and the scheme is only as good as its failure check." },
+    { "term": "Escalation rate", "def": "The share of requests a cascade sends to the stronger tier. Together with the price ratio between tiers it decides whether the cascade is cheaper than running the strong tier alone." },
+    { "term": "Message Batches API", "def": "Asynchronous processing of many Messages requests at half the standard token prices, with results available when the whole batch ends or after 24 hours. It suits work nobody is waiting on; it cannot stream." },
+    { "term": "Workspace spend limit", "def": "A monthly spending cap set per workspace in the Console. It is a coarse backstop below the organisation limit, not a per-request or per-tenant real-time control." },
+    { "term": "Budget gateway", "def": "A component you operate in front of the API that attributes every call to a tenant, meters spend from response usage fields and blocks, degrades or defers requests when a budget is reached. It is the deterministic enforcement point for per-tenant budgets." },
+    { "term": "Time to first token (TTFT)", "def": "Time from sending a request until the response starts. It is driven by the model and by how much uncached input must be processed, and it is what streaming exposes to the user." },
+    { "term": "Total latency", "def": "Time until the task is complete: every model call in the loop, all output generation including thinking, and everything outside the model such as tool execution, queues and retries." },
+    { "term": "Output tokens per second (OTPS)", "def": "The speed at which a response is generated after it starts. It is determined by the model and speed setting, and is the term fast mode improves." },
+    { "term": "Effort", "def": "The `output_config.effort` setting that tells the model how many tokens to spend on thinking, tool calls and text. It is a behavioural signal rather than a hard budget, and it moves cost, latency and quality together." },
+    { "term": "Parallel tool execution", "def": "Running the independent tool calls from one assistant turn concurrently and returning all results in a single user message. It shortens the time spent outside the model and avoids extra round trips." },
+    { "term": "Cache pre-warming", "def": "Sending a request with `max_tokens: 0` and an explicit breakpoint so the shared prefix is written to the cache before real traffic arrives, removing the cache-miss penalty from the first user's time to first token." },
+    { "term": "Tail latency", "def": "Latency at high percentiles such as p95 or p99. Users and SLOs feel the tail, and it is usually produced by different causes than the median: cache misses, long tool chains, retries and unusually long outputs." }
+  ]
+}

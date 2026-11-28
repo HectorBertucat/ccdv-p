@@ -1,10 +1,31 @@
 <!doctype html>
 <html lang="fr">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ccdv-p</title>
-<style>body{font:15px/1.5 system-ui,sans-serif;max-width:40rem;margin:4rem auto;padding:0 1rem;color:#1c1a17;background:#fbfaf8}code{font-family:ui-monospace,monospace}</style></head>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CCDV-P · Révision</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="styles.css">
+</head>
 <body>
-<h1>ccdv-p</h1>
-<p>Site de révision de la certification Claude Certified Developer – Professional (leçons, exam traps, drill, examens blancs).</p>
-<p>Squelette déployé par Thufir sur atreides. Remplacer <code>run</code> et <code>public/</code> par l'app.</p>
+<header class="top">
+  <a class="brand" href="#/"><span class="badge">CCDV-P</span><span class="brand-txt">Claude Certified Developer – Professional</span></a>
+  <button class="menu-btn" data-act="menu" aria-label="Menu">☰</button>
+  <nav class="nav" id="nav">
+    <a href="#/" data-nav="home">Parcours</a>
+    <a href="#/diagnostic" data-nav="diagnostic">Diagnostic</a>
+    <a href="#/learn" data-nav="learn">Leçons</a>
+    <a href="#/traps" data-nav="traps">Exam traps</a>
+    <a href="#/drill" data-nav="drill">Drill</a>
+    <a href="#/mock" data-nav="mock">Examen blanc</a>
+    <a href="#/quick" data-nav="quick">Mémo</a>
+    <a href="#/glossary" data-nav="glossary">Glossaire</a>
+    <a href="#/resources" data-nav="resources">Ressources</a>
+  </nav>
+</header>
+<main id="app"></main>
+<footer class="foot">Outil de révision personnel, non affilié à Anthropic. Contenu rédigé à partir du guide d'examen officiel v1.0 (novembre 2026) et de la documentation publique ; vérifiez toujours les faits datés dans la documentation à jour.</footer>
+<script src="data.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

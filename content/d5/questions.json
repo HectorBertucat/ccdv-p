@@ -1,0 +1,240 @@
+[
+  {
+    "id": "d5-q01",
+    "lesson": "5.1",
+    "difficulty": 1,
+    "stem": "A contract-review assistant has been gated for a year by a 300-task suite built at launch. The last six candidate prompts and two model upgrades all scored between 99% and 100%, and the gate has not blocked a release in eight months. Reviewers say the newest model is clearly better on long, multi-clause contracts, but the suite shows no difference between it and the current model. Which change best restores the suite's ability to inform release decisions?",
+    "select": 1,
+    "options": [
+      { "text": "Raise the pass threshold from 95% to 99.5% so that the gate becomes strict enough to separate the candidates again.", "correct": false, "why": "All candidates already score 99-100%, so a higher threshold separates nothing; it only makes the gate fail on noise." },
+      { "text": "Add harder capability tasks from recent production failures, and keep the existing tasks as the regression suite.", "correct": true, "why": "The suite is saturated: it still detects regressions but has no headroom. New low-pass-rate capability tasks restore signal while the old set keeps its regression role." },
+      { "text": "Run each of the 300 existing tasks ten times and compare the candidates on the mean score per task.", "correct": false, "why": "More trials reduce noise, but tasks that every candidate passes still carry no information about which candidate is better." },
+      { "text": "Replace the code-based graders with an LLM judge that scores each answer from 1 to 10 for overall quality.", "correct": false, "why": "Changing the grader does not make saturated tasks harder, and it introduces an uncalibrated judge in place of reliable checks." }
+    ]
+  },
+  {
+    "id": "d5-q02",
+    "lesson": "5.1",
+    "difficulty": 2,
+    "stem": "A policy Q&A assistant retrieves the top five passages and answers with citations. After a prompt edit intended to make answers more conversational, the offline suite reports: recall@5 unchanged at 0.94, precision@5 unchanged at 0.61, groundedness down from 0.93 to 0.74, and answer correctness down from 0.88 to 0.79. Transcripts show answers adding plausible details that appear in none of the retrieved passages. What is the most likely cause, and where should the team act?",
+    "select": 1,
+    "options": [
+      { "text": "Retrieval is returning too little evidence; increase k from five to ten so the model has more passages to draw on.", "correct": false, "why": "Recall@5 is 0.94 and unchanged, so the evidence is reaching the model; more passages would add noise without addressing unsupported claims." },
+      { "text": "The chunks are too large for precise matching; re-chunk the corpus into smaller units and rebuild the index.", "correct": false, "why": "Retrieval metrics did not move with the change, so re-chunking treats a stage the evidence shows to be healthy." },
+      { "text": "The generation step regressed with the prompt edit; restore the grounding instructions and gate on groundedness.", "correct": true, "why": "Stable retrieval with a groundedness drop coinciding with a prompt edit locates the fault in generation; the fix and the gate belong there." },
+      { "text": "The golden answers are stale; relabel the correctness set so it matches the assistant's new conversational style.", "correct": false, "why": "Stale labels would not explain claims absent from the retrieved passages, and relabelling to match the output would hide the regression." }
+    ]
+  },
+  {
+    "id": "d5-q03",
+    "lesson": "5.1",
+    "difficulty": 2,
+    "stem": "A team runs its evaluation suite inside a pipeline job driven by a coding agent in non-interactive mode. The agent's instructions say to run the suite once and not to approve the merge if results are poor. Last week a change merged with a 7-point drop because the agent summarised the run as 'mostly passing'. Separately, re-running the same commit sometimes passes and sometimes fails. Which two changes best make the gate reliable? (Select TWO.)",
+    "select": 2,
+    "options": [
+      { "text": "Have a script compute the metrics from the result files and set the exit status of a required merge check.", "correct": true, "why": "This moves the decision out of the model into a deterministic control the merge cannot bypass, which closes the path used last week." },
+      { "text": "Strengthen the agent's instructions to state that any drop of more than two points must never be approved under any circumstances.", "correct": false, "why": "A stronger instruction is still a request to the model, not an enforceable boundary; the same failure can recur." },
+      { "text": "Run several trials per task and compare with the baseline using a noise margin measured from repeated runs.", "correct": true, "why": "The gate flaps on an identical commit because a single trial is noisy; repeated trials and a measured margin make the verdict stable." },
+      { "text": "Lower the pass threshold by a few points so that the intermittent failures on unchanged commits no longer block merges.", "correct": false, "why": "This hides the noise by making the gate more permissive, so real regressions of the same size would pass as well." },
+      { "text": "Add a second agent that reviews the first agent's summary of the run and confirms whether the merge should proceed.", "correct": false, "why": "A second model opinion is still non-deterministic and adds no enforcement; the decision should come from computed metrics." }
+    ]
+  },
+  {
+    "id": "d5-q04",
+    "lesson": "5.1",
+    "difficulty": 3,
+    "stem": "A claims-triage agent is evaluated on a 120-task golden set, one trial per task. The current prompt scored 85.8% (103 tasks) last week; a candidate prompt scored 88.3% (106 tasks) today. The product owner wants to ship the candidate as 'a 2.5-point improvement'. Re-running the current prompt this morning gave 84.2%. Which action should the team take first?",
+    "select": 1,
+    "options": [
+      { "text": "Ship the candidate behind a feature flag, because any offline improvement should be confirmed on production traffic.", "correct": false, "why": "The offline evidence does not yet show an improvement at all; pushing an unsupported change to users skips the cheap step of measuring properly." },
+      { "text": "Run both prompts on the same tasks with several trials each and analyse per-task differences with an interval.", "correct": true, "why": "A three-task gap on 120 single-trial tasks is inside the run-to-run variation the re-run already showed; a paired, repeated comparison is needed before any claim." },
+      { "text": "Replace the task graders with an LLM judge so that partial credit can reveal the difference between the two prompts.", "correct": false, "why": "Changing the grader adds another unmeasured instrument and does not address the sampling noise that makes the two scores indistinguishable." },
+      { "text": "Set the release threshold at 86% so that the candidate passes and the current prompt's latest run does not.", "correct": false, "why": "Choosing a threshold after seeing the results to separate two noisy numbers encodes the noise into the gate." }
+    ]
+  },
+  {
+    "id": "d5-q05",
+    "lesson": "5.1",
+    "difficulty": 2,
+    "stem": "Over two months a support assistant's golden-set score rose from 81% to 92% across eleven prompt iterations, while sampled production quality and escalation rate stayed flat. A review finds that engineers iterated against the full golden set each time and that fourteen golden items were pasted into the system prompt as few-shot examples. On forty newly labelled production conversations the current prompt scores 79%. Which two actions best restore the suite's validity? (Select TWO.)",
+    "select": 2,
+    "options": [
+      { "text": "Remove the overlapping items and keep a held-out split that is never used for prompt development.", "correct": true, "why": "The test has leaked into the prompt and into the tuning loop; separating a held-out split removes the contamination path." },
+      { "text": "Increase the number of trials per golden item so the 92% figure has a tighter confidence interval.", "correct": false, "why": "The 92% is biased, not noisy; a tighter interval around a contaminated number is still wrong." },
+      { "text": "Refresh the suite with newly sampled and labelled production cases, and track the score on those unseen items.", "correct": true, "why": "Fresh unseen cases measure what production sees, which the 79% result shows the old set no longer does." },
+      { "text": "Raise the release threshold to 95% so that further prompt iterations must clear a higher bar on the golden set.", "correct": false, "why": "A higher bar on a leaked set rewards more overfitting to the same items." },
+      { "text": "Switch the golden set from code-based grading to a rubric judge so that scoring is less sensitive to wording.", "correct": false, "why": "The grader is not the problem; the model has effectively seen the answers, whichever grader scores them." }
+    ]
+  },
+  {
+    "id": "d5-q06",
+    "lesson": "5.1",
+    "difficulty": 2,
+    "stem": "A team is migrating a refund agent to a newer model. On the offline suite the overall weighted score rises from 87 to 90. Two behavioral checks that previously passed on every task now fail on about 3% of tasks: the agent sometimes calls the refund tool before the confirmation step, and it occasionally omits a required field in the tool arguments. The release criteria document lists both checks as mandatory. What should the team do?",
+    "select": 1,
+    "options": [
+      { "text": "Release, because the weighted score improved by three points and the two failing checks affect only a small share of tasks.", "correct": false, "why": "Mandatory behavioral checks are hard gates; an aggregate gain cannot offset an unconfirmed refund call." },
+      { "text": "Increase the weight of the two checks in the overall score and release if the weighted score still exceeds the baseline.", "correct": false, "why": "Reweighting still averages a forbidden action into a score instead of treating it as a blocking condition." },
+      { "text": "Release to half of traffic and rely on production monitoring to show whether premature refund calls actually occur.", "correct": false, "why": "This uses customers to detect a failure the offline suite has already demonstrated; monitoring detects, it does not prevent." },
+      { "text": "Block the release, fix the two behaviours for the new model, and re-run every suite before starting a progressive rollout.", "correct": true, "why": "Hard gates failed, so the criteria are not met; a model change can alter tool-call behaviour and must clear all suites after the fix." }
+    ]
+  },
+  {
+    "id": "d5-q07",
+    "lesson": "5.2",
+    "difficulty": 1,
+    "stem": "A team reports that its LLM judge 'agrees with human reviewers 91% of the time' on a 500-item calibration set and proposes letting it gate prompt releases for a billing assistant. In that set, humans labelled 92% of responses as acceptable. The judge labelled 99% as acceptable. Which reading of this evidence is correct?",
+    "select": 1,
+    "options": [
+      { "text": "The judge almost always answers 'acceptable'; measure kappa and recall on unacceptable responses first.", "correct": true, "why": "With 92% prevalence, near-constant 'acceptable' verdicts produce about 91% raw agreement while catching almost no failures; kappa and failure recall expose this." },
+      { "text": "The judge is well calibrated, since 91% agreement is close to the 92% base rate of acceptable responses.", "correct": false, "why": "Matching the base rate is what a constant 'acceptable' answer achieves; it is evidence of an uninformative judge, not of calibration." },
+      { "text": "The judge is slightly lenient, which can be corrected by raising the release threshold by seven points.", "correct": false, "why": "A threshold shift cannot recover failures the judge does not flag at all." },
+      { "text": "The calibration set is too small; the result will become reliable once it is expanded to several thousand items.", "correct": false, "why": "More items would only confirm the same imbalance more precisely; the issue is the metric being read, not the set size." }
+    ]
+  },
+  {
+    "id": "d5-q08",
+    "lesson": "5.2",
+    "difficulty": 2,
+    "stem": "A rubric judge scores email drafts from 1 to 5 for quality. After a prompt change that made drafts about 40% longer, the mean judge score rose from 3.6 to 4.2, but customer acceptance rate and human spot-check ratings did not move. In the calibration data, judge scores correlate with word count even among drafts that human raters scored identically. Which action should the team take first?",
+    "select": 1,
+    "options": [
+      { "text": "Run the judge three times on each draft and use the median, so that individual scoring errors are averaged away.", "correct": false, "why": "Repetition reduces random variance, but a preference for length is systematic and survives any number of repeats." },
+      { "text": "Cap the generator's output length so that drafts return to their previous size and the scores become comparable again.", "correct": false, "why": "This changes the product to suit a faulty instrument and leaves the judge's bias in place for the next change." },
+      { "text": "Test the judge on human-rated drafts matched for content but differing in length, then fix the rubric and re-measure.", "correct": true, "why": "The evidence is a verbosity bias; it should be measured with length-matched pairs, controlled in the rubric, and the judge recalibrated before its scores are used." },
+      { "text": "Move the judge to a larger model, since a more capable model is less likely to be influenced by response length alone.", "correct": false, "why": "A model swap may or may not reduce the bias and does not establish calibration; the bias must be measured and controlled first." }
+    ]
+  },
+  {
+    "id": "d5-q09",
+    "lesson": "5.2",
+    "difficulty": 2,
+    "stem": "A team's judge ran on a model that was retired, so the platform team moved the judge to the successor model on Monday without other changes. On Tuesday the nightly quality dashboard for an unchanged production prompt shows the judged pass rate at 89%, after eight weeks between 81% and 83%. Escalation rate and user feedback are flat. A product manager wants to announce the improvement. Which action should the team take first?",
+    "select": 1,
+    "options": [
+      { "text": "Re-run the frozen human-labelled calibration set on the new judge and compare it with the old judge's results.", "correct": true, "why": "The only change was the judge, so the jump is most likely judge drift; the calibration set shows whether the new judge is valid and how its scores offset from the old." },
+      { "text": "Raise the release threshold by seven points so that the gate keeps the same strictness under the new judge.", "correct": false, "why": "A flat offset assumes the new judge is merely shifted and equally accurate, which has not been measured." },
+      { "text": "Roll back the most recent application deployment, since an unexplained metric change indicates an unreviewed production change.", "correct": false, "why": "The application did not change and user-facing signals are flat; acting on the product because the instrument moved is the wrong target." },
+      { "text": "Accept the new level as the baseline, because the successor model is more capable and therefore a more accurate judge.", "correct": false, "why": "Capability does not guarantee agreement with this team's human labels; the new instrument has to be validated, not assumed." }
+    ]
+  },
+  {
+    "id": "d5-q10",
+    "lesson": "5.2",
+    "difficulty": 3,
+    "stem": "A judge that grades whether a support reply 'fully resolves the issue' reaches a Cohen's kappa of 0.45 against the human reference labels. The team has spent two weeks adding few-shot examples to the judge prompt with no improvement. An audit then shows that the two human annotators who produced the labels reach a kappa of 0.48 with each other, disagreeing mostly on replies that resolve the issue but require a follow-up action from the customer. Which action should the team take first?",
+    "select": 1,
+    "options": [
+      { "text": "Use three different judge models and take the majority verdict, so that individual judge errors cancel each other out.", "correct": false, "why": "A panel of judges cannot agree with a reference that the human labellers themselves do not agree on." },
+      { "text": "Move the judge to the most capable available model and enable reasoning before the verdict.", "correct": false, "why": "The judge already agrees with humans about as well as the humans agree with each other; model capability is not the limiting factor." },
+      { "text": "Replace the binary verdict with a 1-to-10 scale so that borderline replies can receive intermediate scores.", "correct": false, "why": "A wider scale does not define how follow-up cases should be scored, so disagreement would simply spread across more points." },
+      { "text": "Rewrite the labelling guideline for the disputed case, relabel the calibration set, then recalibrate the judge.", "correct": true, "why": "Human-to-human agreement is the ceiling for the judge; the ambiguity is in the task definition, so the guideline and labels must be fixed before the judge can be validated." }
+    ]
+  },
+  {
+    "id": "d5-q11",
+    "lesson": "5.2",
+    "difficulty": 2,
+    "stem": "A single judge prompt asks for an 'overall quality score from 1 to 10' for a financial-advice assistant, covering factual accuracy, regulatory compliance and tone. Scores cluster between 7 and 8 for almost every response. When the score drops, engineers cannot tell which aspect changed, and human reviewers found several non-compliant responses that scored 8. The judge outputs the number first and a one-line justification after it. Which two changes best improve the judge? (Select TWO.)",
+    "select": 2,
+    "options": [
+      { "text": "Widen the scale to 1-100 so that the judge can express finer differences between responses.", "correct": false, "why": "An unanchored wider scale does not reduce clustering and still mixes three dimensions into one number." },
+      { "text": "Split the rubric into separate judge calls per dimension, each with concrete pass/fail criteria.", "correct": true, "why": "Isolated, checkable criteria make each verdict diagnosable and stop a pleasant tone from masking a compliance failure." },
+      { "text": "Use the same model that generates the advice as the judge, so both share the same understanding of the task.", "correct": false, "why": "Judging with the generator's own model invites self-preference; the general practice is to use a different model." },
+      { "text": "Have the judge reason before its verdict, and allow an 'insufficient information' result.", "correct": true, "why": "Reasoning before the verdict improves judgement on complex criteria, and an explicit way out prevents forced guesses." },
+      { "text": "Run the existing judge prompt five times per response and report the average of the five scores.", "correct": false, "why": "Averaging steadies a score that is already uninformative; it adds neither dimension-level signal nor compliance sensitivity." }
+    ]
+  },
+  {
+    "id": "d5-q12",
+    "lesson": "5.2",
+    "difficulty": 3,
+    "stem": "A team is choosing between its current Claude model and a candidate model for a summarisation service. Its pairwise judge, which runs on the same model as the current service, prefers the current model's summary in 64% of 2,000 pairs; order is randomised and verdicts are stable when the order is swapped. Three trained reviewers, blind to which model wrote which summary, prefer the current model in 49% of a 150-pair subset. What is the most likely explanation, and the appropriate response?",
+    "select": 1,
+    "options": [
+      { "text": "Position bias in the judge; swap the order of every pair and discard verdicts that change.", "correct": false, "why": "The stem states that order is randomised and verdicts are stable under swapping, which rules position bias out." },
+      { "text": "Self-preference in the judge; use the blind human labels as reference and re-run with a judge on a different model.", "correct": true, "why": "The judge shares a model with one contestant and favours it far more than blind humans do; the control is an independent judge calibrated on the human labels." },
+      { "text": "The human sample is too small to be meaningful; rely on the judge's result because it covers all 2,000 pairs and is stable.", "correct": false, "why": "A larger sample makes a biased estimate more precise, not more correct; 150 blind human pairs are sufficient to show a 15-point gap is not chance." },
+      { "text": "Judge drift; pin the judge to an earlier model version and repeat the 2,000 comparisons.", "correct": false, "why": "Nothing indicates the judge changed over time; the discrepancy exists within a single run." }
+    ]
+  },
+  {
+    "id": "d5-q13",
+    "lesson": "5.3",
+    "difficulty": 1,
+    "stem": "A drafting assistant handles 300,000 requests a day. A thumbs control receives feedback on about 1.5% of responses, and 70% of that feedback is negative. A product manager concludes that roughly 70% of responses are poor and asks for an emergency prompt rewrite. Human reviewers reading a few dozen arbitrary transcripts found most of them acceptable. Which approach gives a sound estimate of production quality?",
+    "select": 1,
+    "options": [
+      { "text": "Grade a random sample of all traffic with the calibrated judge, and use the thumbs data only for triage.", "correct": true, "why": "Explicit feedback is sparse and self-selected toward severe problems; prevalence must come from a random sample, while feedback remains useful for discovery." },
+      { "text": "Make the thumbs control more prominent so that the feedback rate rises and the 70% figure becomes representative.", "correct": false, "why": "A higher response rate is still self-selected, and changing the control also changes who responds." },
+      { "text": "Grade all thumbs-down responses with the judge and report the share it confirms as the true failure rate.", "correct": false, "why": "That measures the judge's agreement with complaints, on a sample selected by the outcome; it says nothing about the other 98.5% of traffic." },
+      { "text": "Run an A/B test of the rewritten prompt and compare the negative-feedback share between the two arms.", "correct": false, "why": "This tests a fix before the size of the problem is known, using the same biased signal as its metric." }
+    ]
+  },
+  {
+    "id": "d5-q14",
+    "lesson": "5.3",
+    "difficulty": 2,
+    "stem": "A two-week A/B test of a new prompt for a support agent reached its planned sample size. The primary metric, resolution without human hand-off, improved from 61.0% to 63.4% with a confidence interval excluding zero. Two pre-registered guardrails were breached: the sampled groundedness score fell by more than the allowed margin, and cost per resolved ticket rose 30% against a 10% limit. The product lead proposes launching on the strength of the primary metric. What should the team do?",
+    "select": 1,
+    "options": [
+      { "text": "Launch, and add the two guardrail metrics to the production dashboard with alerts for further degradation.", "correct": false, "why": "Alerting after launch detects harm that the experiment has already demonstrated; the guardrails were defined to prevent this launch." },
+      { "text": "Extend the test for another two weeks and launch if the guardrail differences are no longer significant.", "correct": false, "why": "Extending until an unwelcome result fades is opportunistic stopping; the planned test already answered the question." },
+      { "text": "Do not launch; treat the guardrail breaches as blocking, diagnose the causes, and test a revised variant.", "correct": true, "why": "Guardrails exist for wins that cost something elsewhere; a pre-registered breach blocks the launch regardless of the primary result." },
+      { "text": "Redefine the primary metric as a weighted blend of resolution, groundedness and cost, and re-analyse the collected data.", "correct": false, "why": "Changing the metric after seeing the data invalidates the analysis and lets a resolution gain buy back a grounding loss." }
+    ]
+  },
+  {
+    "id": "d5-q15",
+    "lesson": "5.3",
+    "difficulty": 3,
+    "stem": "A team starts an A/B test of a new system prompt hoping for a 2-point lift on a task-completion rate that is currently 70%. No sample size was planned. After three days there are about 400 sessions per arm, and the dashboard, which the team has checked several times a day, shows the variant ahead by 6 points with p = 0.04. The team wants to stop and ship. Which assessment is correct?",
+    "select": 1,
+    "options": [
+      { "text": "The result is significant at the conventional level, so the test can stop; a larger sample would only narrow the interval.", "correct": false, "why": "A p-value read after repeated unplanned looks does not carry its nominal meaning, and the sample is far too small for the expected effect." },
+      { "text": "The 6-point lift is larger than the 2 points hoped for, which shows the test had more than enough power.", "correct": false, "why": "An observed effect far above the plausible one in a small sample is typical of noise, not proof of power." },
+      { "text": "The test should stop and be declared inconclusive, because three days of data cannot produce a valid result for any metric.", "correct": false, "why": "Duration alone is not the issue, and abandoning the test discards the chance to reach an adequate sample." },
+      { "text": "The test is underpowered and was peeked at; plan a sample size from a power calculation and run the test to it.", "correct": true, "why": "Detecting 2 points from 70% needs roughly 8,000 sessions per arm at 80% power; stopping at the first significant look inflates false positives." }
+    ]
+  },
+  {
+    "id": "d5-q16",
+    "lesson": "5.3",
+    "difficulty": 1,
+    "stem": "A refund agent with write access to the billing system is monitored online by two metrics on sampled sessions: text similarity between its final message and a library of reference replies, and a judge score for tone. Both have been stable for a month. Finance then reports forty cases in which the agent told the customer a refund had been issued although no refund record exists. Which metric should the team add to detect this class of failure?",
+    "select": 1,
+    "options": [
+      { "text": "A groundedness score comparing the agent's final message with the knowledge-base passages it retrieved.", "correct": false, "why": "Groundedness checks claims against retrieved text, not whether an action took effect in the billing system." },
+      { "text": "A higher sampling rate for the existing similarity and tone metrics, so that rare failures are more likely to be captured.", "correct": false, "why": "The failing sessions already score well on both metrics; sampling more of a metric that cannot see the failure does not help." },
+      { "text": "Outcome verification on sampled sessions, checking the claimed refund against the billing system of record.", "correct": true, "why": "For agentic tasks quality is the verified end state; the transcript's claim is not the outcome." },
+      { "text": "The thumbs-down rate on refund conversations, tracked per day with an alert on increases.", "correct": false, "why": "Customers told that a refund was issued have no reason to complain at the time, so this signal arrives late or not at all." }
+    ]
+  },
+  {
+    "id": "d5-q17",
+    "lesson": "5.3",
+    "difficulty": 2,
+    "stem": "A multi-tenant assistant serves two million requests a day. Each morning a job sends the 500 most recent requests to a calibrated judge and publishes one quality score, which has been steady at 93%. An enterprise tenant that writes in Portuguese, about 0.4% of traffic, experienced a severe quality regression for three weeks after a prompt change; it was discovered only when the tenant complained. Which two changes to the sampling design would best surface such regressions? (Select TWO.)",
+    "select": 2,
+    "options": [
+      { "text": "Draw the headline sample at random across the whole day instead of taking the most recent requests.", "correct": true, "why": "The most recent 500 is a convenience sample tied to one time window; a random draw over the full period makes the headline estimate representative." },
+      { "text": "Increase the morning job from the 500 most recent requests to the 5,000 most recent requests.", "correct": false, "why": "It is still a convenience sample from one time window, and 0.4% of it is about twenty items buried in a single overall score." },
+      { "text": "Send every production request to the judge so that no tenant's traffic can be missed.", "correct": false, "why": "Full coverage is costly and still hides a 0.4% cohort inside one aggregate unless results are reported per cohort." },
+      { "text": "Oversample small and high-value cohorts by tenant and language, and report a score for each cohort.", "correct": true, "why": "Stratified oversampling gives enough items to estimate quality for a small cohort, and per-cohort reporting stops the aggregate from masking it." },
+      { "text": "Replace judge sampling with the thumbs-down rate per tenant, since affected users will report the problem.", "correct": false, "why": "Explicit feedback is sparse and self-selected; here it took three weeks and a complaint to surface the issue." }
+    ]
+  },
+  {
+    "id": "d5-q18",
+    "lesson": "5.3",
+    "difficulty": 3,
+    "stem": "A research assistant launches a redesigned answer format in an A/B test randomised by user. In week one, follow-up questions per session, the primary engagement metric, are 8% higher in the variant. By week three the lift among users enrolled in week one has fallen to 1%, and users who first used the product during the test show no difference between arms. Sampled groundedness is equal in both arms and the traffic split matches the design. Which interpretation and action are best supported?",
+    "select": 1,
+    "options": [
+      { "text": "The variant degraded during the test, which points to a model or infrastructure change; roll the variant back and investigate.", "correct": false, "why": "Groundedness is equal across arms and nothing else changed; a decaying lift within the same users is a behavioural pattern, not a regression." },
+      { "text": "The assignment is broken, since a real effect would appear in new and existing users alike; fix the randomisation and restart.", "correct": false, "why": "The split matches the design, so there is no evidence of an assignment fault; the new-user result is itself the diagnostic for novelty." },
+      { "text": "The average lift across all three weeks is positive and significant, so the variant should launch on the pooled result.", "correct": false, "why": "Pooling mixes a transient early spike with the steady state and overstates the lasting effect." },
+      { "text": "The early lift was a novelty effect; base the decision on the stabilised period and on the new-user cohort instead.", "correct": true, "why": "A lift that decays within the same users and is absent in users with no prior habit is the signature of novelty, so the stabilised effect is what counts." }
+    ]
+  }
+]

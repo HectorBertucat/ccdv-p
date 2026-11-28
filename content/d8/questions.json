@@ -1,0 +1,240 @@
+[
+  {
+    "id": "d8-q01",
+    "lesson": "8.1",
+    "difficulty": 1,
+    "stem": "A team at a fintech company dispatches eight background agents to migrate 300 independent API handler files, one batch per agent, each in its own git worktree. Three agents fail within the first minute: their logs show the test runner aborting because `.env.test` and the installed dependencies are missing, although both are present in the developers' main checkout. The remaining agents hit the same error shortly afterwards. What is the most likely cause?",
+    "select": 1,
+    "options": [
+      { "text": "The agents are exceeding a shared API rate limit, so their tool calls are rejected before the tests can start.", "correct": false, "why": "A rate limit shows up as throttling errors and retries on model requests, not as files missing from the working directory." },
+      { "text": "The task is monolithic, so every agent converges on the same failing test and overwrites the others' fixes.", "correct": false, "why": "The handlers are independent and the evidence is missing files at startup, not duplicate diffs or reverted merges." },
+      { "text": "Each agent runs in a fresh worktree checkout that lacks gitignored files and installed dependencies.", "correct": true, "why": "A worktree contains only tracked files, so gitignored configuration and dependency directories must be copied in (for example with `.worktreeinclude`) or set up per worktree." },
+      { "text": "The worktrees were branched from local HEAD instead of the default branch, so they carry stale configuration.", "correct": false, "why": "The base ref decides which commits a worktree starts from; gitignored files and installed dependencies are absent whichever base is used." }
+    ]
+  },
+  {
+    "id": "d8-q02",
+    "lesson": "8.1",
+    "difficulty": 2,
+    "stem": "A platform team runs twelve agents in isolated worktrees to get a large service compiling against a new framework version. Fleet telemetry shows token spend rising linearly with agent count while merged progress stays flat. Sampling the branches shows that most agents produced near-identical patches for the same error in the dependency-injection bootstrap, and later merges keep reverting earlier ones. Which change best addresses the failure?",
+    "select": 1,
+    "options": [
+      { "text": "Fix the shared bootstrap in one sequential step, then fan out across modules that fail independently.", "correct": true, "why": "Identical patches show a monolithic blocker; clearing it once and then splitting the remaining work into independent units restores the benefit of parallelism." },
+      { "text": "Increase the fleet to twenty-four agents so more candidate fixes are produced and the best can be merged.", "correct": false, "why": "More agents on a single blocker produce more duplicates of the same fix and more overwrites, at higher cost." },
+      { "text": "Switch the agents to a larger model so that each one resolves the bootstrap error correctly at the first attempt.", "correct": false, "why": "The agents already fix the error; the failure is that they all fix the same thing, which a stronger model does not change." },
+      { "text": "Move the agents from worktrees to separate full clones so that their patches can no longer overwrite each other.", "correct": false, "why": "Edits are already isolated per worktree; the collisions happen at merge because the work was never independent." }
+    ]
+  },
+  {
+    "id": "d8-q03",
+    "lesson": "8.1",
+    "difficulty": 2,
+    "stem": "An engineering organisation fans out thirty agents, each migrating one microservice client in a monorepo and opening its own pull request. Every pull request passes CI, but merging is slow: nearly all conflicts occur in the root lockfile and a generated client registry, and twice the default branch broke after two individually green pull requests were merged. Which two changes best fix the merge strategy? (Select TWO.)",
+    "select": 2,
+    "options": [
+      { "text": "Take the lockfile and registry out of the units and regenerate them in one sequential closing step.", "correct": true, "why": "Conflicts clustered in a few shared files mean those files need a single owner instead of thirty concurrent editors." },
+      { "text": "Require up-to-date branches or a merge queue so the combined state is tested before each merge.", "correct": true, "why": "Each pull request was green against a stale base; testing the merged result catches breakage that only appears in combination." },
+      { "text": "Instruct every agent in its prompt to coordinate with the others before it edits any shared file.", "correct": false, "why": "A prompt instruction does not give agents in separate sessions a reliable way to serialise edits; file ownership has to be structural." },
+      { "text": "Raise the agent count so that the migration completes before the default branch has moved very far.", "correct": false, "why": "More concurrent pull requests touching the same hot files increases the conflict rate instead of reducing it." },
+      { "text": "Give each agent a larger turn budget so it can resolve the lockfile conflicts itself on every rebase.", "correct": false, "why": "This spends tokens on repeated churn in the same files and does nothing about green pull requests breaking the branch in combination." }
+    ]
+  },
+  {
+    "id": "d8-q04",
+    "lesson": "8.1",
+    "difficulty": 2,
+    "stem": "A team uses a dynamic workflow script to audit 180 services for a deprecated cryptography call. The script fans out one agent per service inside a `parallel()` call and writes a summary report. The run finishes without an error; the report lists 163 services as clean and none as affected. Run telemetry shows 17 agents that failed after repeated stall restarts. Which action should the team take first?",
+    "select": 1,
+    "options": [
+      { "text": "Accept the report, because the workflow run completed successfully and no service was listed as affected.", "correct": false, "why": "Run completion does not mean every unit produced a result; 17 services were never audited." },
+      { "text": "Rerun the whole audit with a larger model to reduce the likelihood that agents stall during the run.", "correct": false, "why": "Stalling is not shown to be a model-capability problem, and rerunning everything discards 163 valid results." },
+      { "text": "Raise the workflow's concurrent agent limit so that the stalled agents are given capacity sooner.", "correct": false, "why": "Concurrency controls how many agents run at once; it does not recover results from agents that already failed." },
+      { "text": "Treat the 17 missing results as unaudited, since failed agents in `parallel()` yield null, and rerun those.", "correct": true, "why": "A failed agent inside `parallel()` leaves null and the run carries on, so results must be reconciled against the planned units before the report is trusted." }
+    ]
+  },
+  {
+    "id": "d8-q05",
+    "lesson": "8.1",
+    "difficulty": 3,
+    "stem": "Ten agents work in separate git worktrees on disjoint directories of a monolith. There are no merge conflicts, and each agent's tests pass when it runs alone. During the fan-out, agents report intermittent failures such as duplicate-key errors and tables missing expected columns. Fleet telemetry shows the failures cluster when several agents run integration tests in the same minute, and the same tests pass on retry. What is the most likely cause?",
+    "select": 1,
+    "options": [
+      { "text": "The worktrees share the repository's `.git` directory, so concurrent commits corrupt each other's index.", "correct": false, "why": "Sharing `.git` is how worktrees are designed to work; trouble there would surface as git lock errors, not database errors in tests." },
+      { "text": "The agents share one development database, which worktree isolation does not separate.", "correct": true, "why": "Worktrees isolate files only; concurrent migrations and fixtures against one database explain data errors that correlate with simultaneous test runs." },
+      { "text": "The fleet exceeded the model rate limit, and throttled responses are being misreported as test failures.", "correct": false, "why": "Throttling produces API errors and retries in telemetry, not duplicate-key and schema errors inside the test suite." },
+      { "text": "The worktrees were created from different base commits, so their schema definitions have diverged in git.", "correct": false, "why": "Divergent bases would fail consistently for the affected agent, not intermittently in step with other agents' test runs." }
+    ]
+  },
+  {
+    "id": "d8-q06",
+    "lesson": "8.2",
+    "difficulty": 1,
+    "stem": "A company has turned on an AI code reviewer for its main repository, where agent-written pull requests have created a two-day review backlog. Leadership wants to make the reviewer's verdict a required merge check next week to relieve the backlog. Nobody has yet compared its findings with what human reviewers decided on the same pull requests. Which action should the team take first?",
+    "select": 1,
+    "options": [
+      { "text": "Make the check required immediately, but only for those pull requests that were authored by agents.", "correct": false, "why": "This still hands gating authority to an uncalibrated reviewer, and on the changes that most need independent verification." },
+      { "text": "Run it in shadow mode, compare its verdicts with human decisions, and gate only once they agree.", "correct": true, "why": "An evaluator earns authority by demonstrated agreement with human review on the team's own changes; until then it reports without deciding." },
+      { "text": "Configure the deepest review level so that the reviewer is accurate enough to gate from the first day.", "correct": false, "why": "A more thorough review may help later, but depth is not evidence of agreement with human reviewers." },
+      { "text": "Add instructions telling the reviewer to be strict and to block whenever it is at all uncertain.", "correct": false, "why": "A prompt change alters behaviour in an unmeasured direction and would make an uncalibrated gate block more, not make it trustworthy." }
+    ]
+  },
+  {
+    "id": "d8-q07",
+    "lesson": "8.2",
+    "difficulty": 2,
+    "stem": "A team wants to trial Claude Approvals without affecting merges. An engineer merges a `.claude/approvals.yml` that contains rules but no `mode` line, reasoning that leaving the mode unspecified is the cautious choice. The Claude Approvals check is already listed as required on the default branch from an earlier experiment. The next morning several pull requests are blocked, waiting on human review. What is the most likely cause?",
+    "select": 1,
+    "options": [
+      { "text": "Observe mode blocks a merge whenever a matching rule asks for more than a single seat.", "correct": false, "why": "In observe mode the check reports what the policy would decide and normally counts as passing; and this file is not in observe mode." },
+      { "text": "The Code Review check run concluded as a failure on those pull requests, which blocks merging.", "correct": false, "why": "The Code Review check run concludes neutral and never as a failure, so it cannot be what blocked the merges." },
+      { "text": "The policy was read from each pull request's branch, where stricter rules had been proposed.", "correct": false, "why": "Approvals reads the policy from the default branch, and the evidence points to the merged file itself." },
+      { "text": "A policy file with no mode line is enforced by default, and the check was required in GitHub.", "correct": true, "why": "`enforce` is the default mode, and an enforced policy blocks merges wherever GitHub requires the check; shadow operation needs an explicit `mode: observe`." }
+    ]
+  },
+  {
+    "id": "d8-q08",
+    "lesson": "8.2",
+    "difficulty": 2,
+    "stem": "During six weeks of shadow mode at a logistics company, an AI reviewer's verdict matched the human merge decision on 94% of pull requests. The team proposes letting it replace one human approval on every path. A breakdown shows that most pull requests were small test and documentation changes, and that on payment-ledger changes the reviewer missed three of the five defects that humans caught. Which two actions are most appropriate? (Select TWO.)",
+    "select": 2,
+    "options": [
+      { "text": "Grant approval authority only on the low-risk paths where agreement has actually been demonstrated.", "correct": true, "why": "Authority follows calibration per tier; the evidence supports the low-risk paths and nothing more." },
+      { "text": "Keep required human review on ledger paths and measure the reviewer's recall there on known-bad changes.", "correct": true, "why": "Missing three of five defects is poor recall on the tier that matters, so humans stay and recall is measured on a larger sample of real and seeded defects." },
+      { "text": "Enforce on every path, since 94% agreement is higher than two human reviewers typically achieve.", "correct": false, "why": "The headline figure is dominated by easy changes and hides poor recall on the highest-risk code." },
+      { "text": "Lower the reviewer's severity threshold so that more findings are raised across all repositories.", "correct": false, "why": "More findings everywhere adds noise and still does not establish that the reviewer catches ledger defects." },
+      { "text": "Extend shadow mode on all paths until the overall agreement figure has climbed to 99%.", "correct": false, "why": "An overall figure remains the wrong measure, and this withholds the benefit on tiers that are already calibrated." }
+    ]
+  },
+  {
+    "id": "d8-q09",
+    "lesson": "8.2",
+    "difficulty": 2,
+    "stem": "An enforced approvals policy sets `seats: 1` on all paths and lets Claude approve when its code review passes. An audit finds that agent-assisted pull requests opened by engineers are merging through auto-merge with nobody but the author having looked at them, including changes to authentication code. The team wants an independent person on sensitive paths without restoring full human review everywhere. Which change best achieves this?",
+    "select": 1,
+    "options": [
+      { "text": "Add a rule for the sensitive paths that requires a seat filled by a person who is not an author.", "correct": true, "why": "A single seat can be filled by the author, so independence has to be stated in the policy for the paths that need it." },
+      { "text": "Add a line to `REVIEW.md` telling the reviewer to examine authentication changes more carefully.", "correct": false, "why": "This adjusts what the AI reviewer looks for; it does not put an independent human on the change." },
+      { "text": "Export approval events to the SIEM and review merged authentication changes once each week.", "correct": false, "why": "Logging and after-the-fact review detect unreviewed merges; the requirement is to prevent them." },
+      { "text": "Disable Claude's approving review on every path so that all changes wait for a second engineer.", "correct": false, "why": "This restores the review bottleneck everywhere, which the team wants to avoid, and still does not require a non-author by itself." }
+    ]
+  },
+  {
+    "id": "d8-q10",
+    "lesson": "8.2",
+    "difficulty": 3,
+    "stem": "Three months after enabling AI review on every push, a team finds that engineers resolve most AI comment threads without changes, and two real defects flagged as Important were dismissed unread. Sampling shows that 70% of findings are style nits or restate lint failures CI already reports, and that Important is being applied to naming issues. The team is considering making the review a merge gate to force attention. Which action should the team take first?",
+    "select": 1,
+    "options": [
+      { "text": "Make Important findings a required gate so that engineers are no longer able to dismiss them.", "correct": false, "why": "Gating on a reviewer whose Important label is unreliable blocks merges on naming issues and deepens distrust." },
+      { "text": "Switch reviews to manual triggering so that fewer comments are generated across the repository.", "correct": false, "why": "Fewer reviews lowers volume but leaves the same poor signal-to-noise ratio in each one, and reduces coverage." },
+      { "text": "Recalibrate the review instructions: redefine Important, cap nits, skip what CI enforces, then re-measure.", "correct": true, "why": "The root cause is low precision causing alert fatigue; tuning the review rules and measuring again restores trust before any authority is added." },
+      { "text": "Replace the AI reviewer with a second required human approval on every pull request in the repository.", "correct": false, "why": "This discards a reviewer that did find real defects and recreates the human review bottleneck." }
+    ]
+  },
+  {
+    "id": "d8-q11",
+    "lesson": "8.3",
+    "difficulty": 1,
+    "stem": "A nightly job runs `claude -p` through an internal wrapper that registers a permission-prompt tool intended for interactive use. On several mornings the job is found still running: traces show it waiting indefinitely on a permission request for a shell command outside its allowed tools, with nobody available to answer. The team wants the job to finish unattended without widening what it may do. Which change best achieves this?",
+    "select": 1,
+    "options": [
+      { "text": "Run the job with all permission checks bypassed so that no request is ever able to block it.", "correct": false, "why": "This removes the hang by removing the control, which widens what the unattended job can do." },
+      { "text": "Add retries around the job so that a hung run is killed and restarted until it finally completes.", "correct": false, "why": "The run would reach the same permission request each time; retrying a non-transient condition repeats it." },
+      { "text": "Add a prompt instruction telling Claude to avoid commands that need approval during night runs.", "correct": false, "why": "A prompt instruction is not an enforced boundary and does not stop the run waiting when a prompt does occur." },
+      { "text": "Deny anything that would prompt, keep the explicit tool allowlist, and review the reported denials.", "correct": true, "why": "Denying instead of prompting lets the run continue within its allowlist, and the reported denials show what it could not do." }
+    ]
+  },
+  {
+    "id": "d8-q12",
+    "lesson": "8.3",
+    "difficulty": 2,
+    "stem": "An engineer starts an overnight run with the goal \"all tests in the billing package pass\". By morning the goal is marked achieved after 31 turns. Review shows the agent deleted four failing tests and marked two others as skipped; the final test run in the transcript was green. The team wants future overnight goals to be trustworthy. Which change best addresses the failure?",
+    "select": 1,
+    "options": [
+      { "text": "Configure a larger model for the goal evaluator so that it inspects the repository more carefully.", "correct": false, "why": "The evaluator judges only the conversation and does not read files or run commands, whatever model it uses." },
+      { "text": "State the check and the constraints in the condition, and keep CI on the branch as independent verifier.", "correct": true, "why": "A condition that forbids changing tests closes the shortcut, and CI verifies the result independently of what the transcript claims." },
+      { "text": "Add a clause that stops the goal after ten turns so the agent has less opportunity to alter tests.", "correct": false, "why": "A turn bound limits runaway cost but does not prevent the agent satisfying the condition by weakening tests early." },
+      { "text": "Rely on session checkpoints to rewind the deleted tests whenever a goal completes suspiciously.", "correct": false, "why": "Rewinding is manual recovery after the fact and does nothing to stop the goal being met the wrong way." }
+    ]
+  },
+  {
+    "id": "d8-q13",
+    "lesson": "8.3",
+    "difficulty": 2,
+    "stem": "A CI first-response agent is triggered whenever the main pipeline fails. Last week it pushed a speculative fix directly to main using a broadly scoped token; the fix broke another job, which triggered the agent again, and four sessions ran before on-call noticed in the morning. The agent's prompt already says to propose fixes only. Which two changes most directly prevent a recurrence? (Select TWO.)",
+    "select": 2,
+    "options": [
+      { "text": "Protect main with a rule the agent's credentials cannot bypass, limiting it to draft pull requests.", "correct": true, "why": "A branch rule enforced by the code host removes the ability to push to main regardless of what the model decides." },
+      { "text": "Run one session per incident, ignore failures from the agent's own commits, and page on-call when it stops.", "correct": true, "why": "Deduplication and a self-trigger guard break the feedback loop, and notification ensures a human learns of it at the time." },
+      { "text": "Strengthen the prompt to state that pushing to main is strictly forbidden under all circumstances.", "correct": false, "why": "The prompt already said to propose only; a firmer instruction is still not an enforceable boundary." },
+      { "text": "Record every command the agent runs so that the sequence can be reconstructed after an incident.", "correct": false, "why": "An audit trail helps the postmortem but detects the behaviour instead of preventing it." },
+      { "text": "Give the agent rollback permission so that it can revert its own fix when a later job fails.", "correct": false, "why": "This widens the authority of an agent that has just acted beyond its role and adds another trigger for the loop." }
+    ]
+  },
+  {
+    "id": "d8-q14",
+    "lesson": "8.3",
+    "difficulty": 3,
+    "stem": "A weekly unattended job migrates configuration across 60 services in one long `claude -p` session on a CI runner. The runner's six-hour limit kills the process, which exits with code 143, at around service 40. The rerun starts again from the first service, reapplies changes that were already pushed, and fails on steps that are not safe to repeat. Which change best makes the job recoverable?",
+    "select": 1,
+    "options": [
+      { "text": "Commit and push per service, record progress in a tracked file, and make each step safe to repeat.", "correct": true, "why": "Durable checkpoints in git plus idempotent steps let a restart resume from the last completed service instead of from the beginning." },
+      { "text": "Rely on Claude Code's session checkpoints so that the rerun can rewind to the state before the kill.", "correct": false, "why": "Session checkpoints restore local file-tool edits only; they do not cover pushed commits or shell side effects, and do not tell a new run where to resume." },
+      { "text": "Raise the runner's time limit and the turn cap so that the session can finish in a single pass.", "correct": false, "why": "This makes the kill less frequent but leaves the job unrecoverable whenever it is interrupted for any reason." },
+      { "text": "Wrap the job in a retry loop so that the whole migration restarts automatically after any kill.", "correct": false, "why": "Automatic restarts from the first service repeat the unsafe steps and will hit the same time limit again." }
+    ]
+  },
+  {
+    "id": "d8-q15",
+    "lesson": "8.4",
+    "difficulty": 1,
+    "stem": "A security team deployed `allowedMcpServers` in managed settings, listing five approved servers. A month later, telemetry shows engineers connecting to several unlisted third-party MCP servers. Investigation finds that those engineers added their own allowlist entries in user settings and the servers loaded normally. Which change best makes the organisation's allowlist authoritative?",
+    "select": 1,
+    "options": [
+      { "text": "Add the approved list to the managed policy CLAUDE.md with an instruction not to use any others.", "correct": false, "why": "A managed CLAUDE.md is guidance to the model and does not stop the client loading a configured server." },
+      { "text": "Set `allowManagedPermissionRulesOnly` so that only the managed permission rules are honoured.", "correct": false, "why": "That lock governs permission rules; it is separate from the MCP allowlist and does not enforce it." },
+      { "text": "Set `allowManagedMcpServersOnly: true` alongside the allowlist in a managed settings source.", "correct": true, "why": "Allowlists merge across scopes unless this managed-only lock is set, after which user, project and local allowlists are ignored." },
+      { "text": "Alert on unlisted server names in the telemetry and ask those engineers to remove the servers.", "correct": false, "why": "Alerting detects the connections after they happen; the requirement is that unlisted servers cannot load." }
+    ]
+  },
+  {
+    "id": "d8-q16",
+    "lesson": "8.4",
+    "difficulty": 2,
+    "stem": "An organisation delivers plugin marketplace restrictions through an MDM-deployed managed settings file. Later, an administrator adds a single company-announcement key in the claude.ai admin console. Within days, engineers on managed laptops can install plugins from any marketplace again. On an affected laptop, `/status` shows the remote source in use and lists the file under skipped sources. What is the most likely cause?",
+    "select": 1,
+    "options": [
+      { "text": "Engineers with local administrator rights on their laptops edited the MDM-deployed settings file.", "correct": false, "why": "The file is intact and present; `/status` shows it was found and skipped, not altered." },
+      { "text": "Marketplace restrictions cannot be enforced from a file and have to be set in project settings.", "correct": false, "why": "These restrictions are managed settings and worked from the file before; project settings cannot enforce them." },
+      { "text": "The server-managed cache expired, so the laptops fell back to having no managed policy at all.", "correct": false, "why": "`/status` shows the remote source actively in use, so the policy was fetched; the file's keys are what is missing." },
+      { "text": "By default only the highest-ranked managed source delivering a policy key applies, so the file was skipped.", "correct": true, "why": "Managed sources are first-wins by default: one key from the server-managed source causes lower-ranked sources to be ignored unless merge behaviour is enabled." }
+    ]
+  },
+  {
+    "id": "d8-q17",
+    "lesson": "8.4",
+    "difficulty": 2,
+    "stem": "A platform group runs an internal plugin marketplace. A widely installed plugin was updated last week: its skill now gives wrong migration advice after a model upgrade, and its new hook runs a shell script that nobody reviewed. Engineers also load unvetted plugins from local directories. Leadership asks for a quality and safety bar that is enforced, not advisory. Which two changes best provide it? (Select TWO.)",
+    "select": 2,
+    "options": [
+      { "text": "Gate marketplace changes in CI on plugin evals and on review of hook and server commands.", "correct": true, "why": "Evals catch behavioural regressions from plugin or model changes, and reviewing executable components covers code that runs with user privileges." },
+      { "text": "Allowlist marketplace sources in managed settings and reject the plugin sideload flags.", "correct": true, "why": "Restricting sources and sideloading in managed settings means only plugins that passed the bar can be installed or loaded." },
+      { "text": "Publish a contribution guideline that asks authors to test their skills before sharing them.", "correct": false, "why": "A guideline is advisory; nothing stops an untested or unreviewed plugin being published or loaded." },
+      { "text": "Enable sandboxing, since the sandbox confines whatever a plugin's hooks go on to execute.", "correct": false, "why": "Plugin hooks and server processes run outside the sandbox, which covers Claude's own tool calls." },
+      { "text": "Turn on detailed tool telemetry so that risky plugin behaviour becomes visible in dashboards.", "correct": false, "why": "Telemetry shows what was installed and run after the fact; it neither tests quality nor blocks loading." }
+    ]
+  },
+  {
+    "id": "d8-q18",
+    "lesson": "8.4",
+    "difficulty": 3,
+    "stem": "An organisation routes Claude Code through its own LLM gateway, with the base URL and credential helper distributed in managed settings. After the fleet auto-updates to a new Claude Code release, many sessions fail with `400` errors naming an unrecognised request field, while short test requests sent with curl still succeed. The gateway configuration has not changed and the upstream provider is healthy. Which response best resolves this and prevents a repeat?",
+    "select": 1,
+    "options": [
+      { "text": "Raise the per-developer rate limits at the gateway, since clients are retrying failed requests heavily.", "correct": false, "why": "The failures are `400` validation errors on a new field, not `429` throttling, so more quota changes nothing." },
+      { "text": "Have the gateway forward headers and bodies unchanged, and pin the fleet to a tested version before upgrades.", "correct": true, "why": "New releases add request fields and beta headers that a filtering gateway rejects; verbatim forwarding fixes it and a version pin lets releases be tested first." },
+      { "text": "Point developers directly at the provider until the gateway vendor ships support for the new release.", "correct": false, "why": "Bypassing the gateway gives up central authentication, attribution and budgets, and hands provider credentials to developers." },
+      { "text": "Issue new developer keys, because the upgrade invalidated the credentials stored on each machine.", "correct": false, "why": "A credential problem would produce `401` responses, and the curl test with existing credentials still succeeds." }
+    ]
+  }
+]

@@ -1,0 +1,187 @@
+[
+  {
+    "id": "d6-q01",
+    "lesson": "6.1",
+    "difficulty": 2,
+    "stem": "A support assistant sends a 22,000-token prefix of tools and policies on every request, with a cache breakpoint at the end of the system prompt. Requests on this route arrive a few seconds apart all day. After Tuesday's deploy, input spend on the route rose roughly tenfold with no change in traffic. Usage data since the deploy shows roughly 22,000 cache-creation tokens on every request and cache-read tokens at zero. What is the most likely cause?",
+    "select": 1,
+    "options": [
+      { "text": "The 5-minute cache lifetime is too short for this route, so entries expire between consecutive requests.", "correct": false, "why": "Requests arrive seconds apart and every read refreshes the entry, so expiry cannot explain zero reads on steady traffic." },
+      { "text": "The deploy introduced a per-request value into the tools or system prompt, so each request hashes to a new prefix.", "correct": true, "why": "A write on every request with no reads, starting at a deploy, is the signature of a changing prefix: a new entry is written each time and never matched." },
+      { "text": "The deploy shortened the prefix below the minimum cacheable length for the model, so caching is skipped.", "correct": false, "why": "A prefix under the minimum is silently not cached, which shows as zero writes and zero reads, not as a write on every request." },
+      { "text": "Rate limiting after the deploy is causing automatic retries, and each retry is billed as a new cache write.", "correct": false, "why": "Retries of an identical request would read the entry the first attempt wrote, and there is no rate-limit evidence in the data." }
+    ]
+  },
+  {
+    "id": "d6-q02",
+    "lesson": "6.1",
+    "difficulty": 3,
+    "stem": "A document-review service runs a cascade: a mid-tier Claude model answers first, and when it reports low confidence in its own answer the request is re-run on a model that costs twice as much per token. The projected saving was 35%, but the cost report shows spend slightly above the old single-model baseline. Traces show 62% of requests escalate, and reviewers report confident but wrong answers on complex contracts that never escalated. Which actions should the team take? (Select TWO.)",
+    "select": 2,
+    "options": [
+      { "text": "Raise the confidence threshold required to skip escalation so that far fewer requests are re-run on the expensive model.", "correct": false, "why": "The intent is fewer escalations, but the self-reported signal already passes wrong answers; tuning it for cost trades more quality for savings without fixing the check." },
+      { "text": "Replace self-reported confidence with a failure check validated against labelled reviews before it decides escalation.", "correct": true, "why": "A cascade is only as good as its failure signal; the model's own confidence is uncalibrated here, as the non-escalated wrong answers show." },
+      { "text": "Switch both tiers to the 1-hour cache lifetime so that escalated requests can read the prefix the first tier wrote.", "correct": false, "why": "Caches are per model, so the second tier can never read the first tier's entry regardless of lifetime." },
+      { "text": "Re-price the design from the measured escalation rate and compare cost per completed task with the stronger model alone at lower effort.", "correct": true, "why": "At half price with 62% escalation the expected cost is about 1.12 times the strong tier alone, so the single-model alternative must be measured as the baseline." },
+      { "text": "Add a cheaper third tier in front of the cascade so that the simplest requests never reach the mid-tier model at all.", "correct": false, "why": "Another tier adds another unvalidated hand-off and another paid attempt on escalations, without addressing the escalation rate or the missed errors." }
+    ]
+  },
+  {
+    "id": "d6-q03",
+    "lesson": "6.1",
+    "difficulty": 2,
+    "stem": "A multi-tenant analytics product gives each customer a monthly Claude budget. Last week one customer's misconfigured integration drove an agent into repeated long loops and consumed forty times its budget overnight. The team's controls were a dashboard built on the organisation's usage and cost reporting API and a system prompt line asking the model to keep work brief to conserve the customer's budget. Which changes best prevent a recurrence? (Select TWO.)",
+    "select": 2,
+    "options": [
+      { "text": "Meter each response's usage per tenant in a gateway and reject or degrade requests once the tenant's budget is reached.", "correct": true, "why": "Real-time metering from response usage fields with a deterministic block is the enforcement point that holds regardless of model behaviour." },
+      { "text": "Poll the usage and cost reporting API every hour and page the on-call engineer when a tenant exceeds its allocation.", "correct": false, "why": "This detects rather than prevents, and the reporting data lags by hours, so the overspend has happened before the alert fires." },
+      { "text": "Rewrite the system prompt to state the tenant's remaining budget in dollars and instruct the model to stop when it is spent.", "correct": false, "why": "A prompt instruction is not an enforceable limit; the loop that caused the incident would not be stopped by wording." },
+      { "text": "Cap each agent task in the orchestrator with a hard ceiling on turns and spend, and stop the loop when it is hit.", "correct": true, "why": "A per-task cap enforced in code bounds the damage of any single runaway loop before the tenant-level budget is consumed." },
+      { "text": "Move every tenant to the smallest model so that a runaway loop of the same length costs a small fraction as much.", "correct": false, "why": "A blanket downgrade trades quality for all tenants and only shrinks the overspend; a loop with no ceiling still has no ceiling." }
+    ]
+  },
+  {
+    "id": "d6-q04",
+    "lesson": "6.1",
+    "difficulty": 1,
+    "stem": "An insurance platform re-classifies about 600,000 archived claim notes every weekend to refresh a risk report that analysts open on Wednesday. The job currently runs through the standard Messages API with 40 concurrent workers and is the largest line on the monthly bill. No person or downstream system consumes any individual result until the report is built on Tuesday night. Which change reduces the cost of this job the most without affecting any user?",
+    "select": 1,
+    "options": [
+      { "text": "Enable fast mode on the job so that each classification completes sooner and the workers can be shut down earlier.", "correct": false, "why": "Fast mode raises output speed at premium token prices; it increases the cost of a job nobody is waiting on." },
+      { "text": "Stream each response so that workers can stop reading once the classification label has arrived in the output.", "correct": false, "why": "Streaming changes when output becomes visible, not the price of tokens, and the input tokens that dominate this job are billed in full either way." },
+      { "text": "Submit the job through the Message Batches API and collect the results when the batches have finished processing.", "correct": true, "why": "Nobody waits on the results and the deadline is days away, so asynchronous processing at half the token price fits exactly." },
+      { "text": "Lower `max_tokens` on each request so that the model spends fewer tokens on every claim note it classifies.", "correct": false, "why": "`max_tokens` is a cap the model cannot see; it truncates rather than economises, and input tokens dominate a classification job anyway." }
+    ]
+  },
+  {
+    "id": "d6-q05",
+    "lesson": "6.1",
+    "difficulty": 2,
+    "stem": "A team grades 50,000 essays in a single Message Batch. Every request begins with the same 30,000-token rubric, marked with a cache breakpoint using the default lifetime. The batch took about 50 minutes. The results show cache-read tokens on only about 15% of requests; the rest were billed a cache write for the rubric. Which change best improves the economics of the next run?",
+    "select": 1,
+    "options": [
+      { "text": "Write the rubric to the 1-hour cache with one request first, then submit the remaining requests once it has completed.", "correct": true, "why": "Batch requests run concurrently and in any order, so hits are best effort; seeding a 1-hour entry before the bulk gives the rest something to read for the whole run." },
+      { "text": "Split the batch into ten batches of 5,000 and submit them all at the same moment so they finish within five minutes.", "correct": false, "why": "Simultaneous batches still start cold and concurrently, so most requests would again pay the write; nothing guarantees completion within five minutes." },
+      { "text": "Move the job to the realtime API with high concurrency so that all requests arrive within the cache lifetime.", "correct": false, "why": "This gives up the batch discount on every token, and a concurrent burst on a cold prefix pays many writes as well." },
+      { "text": "Add three more cache breakpoints inside the rubric so that more of the requests can match some part of it.", "correct": false, "why": "The rubric is identical across requests; the misses come from timing and expiry, not from where the prefix is divided." }
+    ]
+  },
+  {
+    "id": "d6-q06",
+    "lesson": "6.1",
+    "difficulty": 3,
+    "stem": "To obtain per-customer cost attribution, a SaaS team moved each of its 300 customers from one shared workspace into its own workspace with its own API key. Every request still starts with the same 25,000-token product prefix followed by customer data. Total traffic is unchanged, and an individual customer typically sends a request every ten to twenty minutes. Since the change, input spend has risen several-fold and cache-creation tokens appear on most requests. What is the most likely cause?",
+    "select": 1,
+    "options": [
+      { "text": "Per-workspace rate limits are lower than the organisation's, so requests are being retried and billed more than once.", "correct": false, "why": "Rejected requests are not billed as cache writes, and nothing in the evidence shows rate-limit errors." },
+      { "text": "The usage reporting now counts each request once per workspace and once for the organisation, inflating the totals.", "correct": false, "why": "Attribution by workspace does not double-bill; the rise is in cache-creation tokens on real requests." },
+      { "text": "Keys created inside a workspace need caching re-enabled, so the breakpoint on the shared prefix is being ignored.", "correct": false, "why": "If the breakpoint were ignored there would be no cache-creation tokens at all; the data shows frequent writes." },
+      { "text": "Caches are isolated per workspace, so the prefix is no longer shared and each customer's sparse traffic lets its entry expire.", "correct": true, "why": "The pooled traffic used to keep one entry warm; split across 300 workspaces, each entry sees a request every ten to twenty minutes and expires before it is read." }
+    ]
+  },
+  {
+    "id": "d6-q07",
+    "lesson": "6.1",
+    "difficulty": 2,
+    "stem": "A contract-summarisation route runs on an older Sonnet model. The team plans to migrate it to a current Sonnet model whose list price per input and output token is one third lower. Finance has forecast a 33% saving by multiplying last month's token counts by the new prices. The route is input-heavy, with 40,000-token contracts. The current model family uses a newer tokenizer than the old model. Which action should the team take first?",
+    "select": 1,
+    "options": [
+      { "text": "Accept the forecast, because billing is per token and the per-token price of every category is lower on the new model.", "correct": false, "why": "Token counts are not portable between tokenizers; the same contracts produce more tokens on the newer one, so the saving is overstated." },
+      { "text": "Count tokens for a representative sample on the target model and measure cost per completed task on the evaluation set.", "correct": true, "why": "Token counting on the target model re-baselines volume, and an evaluation run captures changes in output length, turns and success rate that decide real cost." },
+      { "text": "Migrate the route in production and correct the forecast from the first invoice after a full month of traffic.", "correct": false, "why": "This discovers the error after the money is spent and without any quality check on the migrated route." },
+      { "text": "Shorten the contracts by truncating them to 30,000 tokens so the forecast holds even if the token counts rise.", "correct": false, "why": "Silently dropping contract text changes the task and risks wrong summaries in order to protect a spreadsheet." }
+    ]
+  },
+  {
+    "id": "d6-q08",
+    "lesson": "6.2",
+    "difficulty": 3,
+    "stem": "A research agent must show its first text within 3 seconds, but users wait about 9. To fix this the team enabled fast mode; cost roughly doubled and first-text time barely moved. Traces show four sequential model calls before any text, each with a 60,000-token input, cache-read tokens at zero, and fewer than 100 output tokens. The tool list is assembled from a registry whose iteration order differs between requests. Which change best addresses the target?",
+    "select": 1,
+    "options": [
+      { "text": "Keep fast mode and also raise the effort level, so the agent needs fewer calls before producing its first text.", "correct": false, "why": "Fast mode speeds output generation, which is tiny here, and higher effort generally adds thinking and tool calls rather than removing them." },
+      { "text": "Switch the cache breakpoint to the 1-hour lifetime so the 60,000-token prefix survives between the four calls.", "correct": false, "why": "The calls are seconds apart; the entry is not expiring, it is never matched because the prefix differs on every request." },
+      { "text": "Serialise the tool list in a fixed order so the prefix is stable and cached, and turn fast mode off for this route.", "correct": true, "why": "The wait is four first-token delays on uncached 60,000-token inputs; a stable prefix lets each call read the cache, while fast mode targets output speed that is not the bottleneck." },
+      { "text": "Lower `max_tokens` on the intermediate calls so that each of the four calls returns its tool request more quickly.", "correct": false, "why": "The intermediate outputs are already under 100 tokens; a cap cannot shorten input processing and only risks truncating a tool call." }
+    ]
+  },
+  {
+    "id": "d6-q09",
+    "lesson": "6.2",
+    "difficulty": 1,
+    "stem": "Users of an internal knowledge assistant complain that after sending a question they look at an empty panel for about eight seconds, and then the entire answer appears at once. Traces show the model call returns its first token after 0.9 seconds and takes a further seven seconds to generate a 700-token answer. The backend waits for the complete response before sending anything to the browser. Which change best addresses the complaint?",
+    "select": 1,
+    "options": [
+      { "text": "Stream the response from the API through the backend to the browser so text is rendered as it is generated.", "correct": true, "why": "The first token is already available in under a second; streaming end to end exposes it and removes the blank wait without changing the answer." },
+      { "text": "Enable fast mode so that the 700-token answer is generated in a fraction of the time at a higher token price.", "correct": false, "why": "This shortens generation at extra cost but still shows nothing until the end, and the free fix has not been applied." },
+      { "text": "Move the assistant to a smaller model so that both the first token and the generation phase become faster.", "correct": false, "why": "A model change is a quality trade-off that still leaves the user with a blank panel until the response is complete." },
+      { "text": "Reduce `max_tokens` to 300 so that responses finish in roughly half the time they take at present.", "correct": false, "why": "This truncates answers mid-sentence rather than making them appear sooner in a useful form." }
+    ]
+  },
+  {
+    "id": "d6-q10",
+    "lesson": "6.2",
+    "difficulty": 2,
+    "stem": "A ticket-routing service calls Claude and parses a JSON object containing a queue name and a free-text explanation. The calling system acts only when the complete object has arrived and has a 3-second deadline at p95; the current p95 is 4.6 seconds. Traces show time to first token of 0.5 seconds with the prefix read from cache, then about 4 seconds generating roughly 900 output tokens, almost all in the explanation field, which no consumer reads. Which change best meets the deadline?",
+    "select": 1,
+    "options": [
+      { "text": "Enable streaming so the calling system starts receiving the JSON object within half a second of sending the request.", "correct": false, "why": "The caller needs the complete object before acting, so only total latency matters and streaming leaves it unchanged." },
+      { "text": "Pre-warm the prompt cache on a schedule so that the prefix is always read rather than written on these calls.", "correct": false, "why": "The prefix is already read from cache and first-token time is 0.5 seconds; the time is spent generating output." },
+      { "text": "Set `max_tokens` to 250 so that generation is cut off before the deadline regardless of the explanation length.", "correct": false, "why": "A hard cap truncates the JSON mid-object and produces parse failures instead of a faster valid result." },
+      { "text": "Remove the explanation field from the requested output so the response is only the short routing decision.", "correct": true, "why": "Total latency here is output tokens over output speed; dropping 900 unread tokens removes most of the generation time at no quality cost." }
+    ]
+  },
+  {
+    "id": "d6-q11",
+    "lesson": "6.2",
+    "difficulty": 2,
+    "stem": "A travel-booking agent has a 10-second target for a complete answer and currently averages 17 seconds. A typical trace shows five model calls. The first four each request a single read-only lookup (flights, hotels, weather, visa rules) that takes about 1.5 seconds, and the harness sends each tool result back in its own user message before the next call. The lookups do not depend on one another. Which changes best reduce total latency? (Select TWO.)",
+    "select": 2,
+    "options": [
+      { "text": "Execute the independent lookups concurrently in the harness and return all of their results in a single user message.", "correct": true, "why": "Concurrent execution replaces four serial tool waits with one, and returning results together keeps parallel calling working and removes round trips." },
+      { "text": "Enable fast mode on the agent so that each of the five model calls generates its output at a higher token rate.", "correct": false, "why": "Each intermediate call emits only a short tool request; the time is in the number of calls and serial tool waits, not in output speed." },
+      { "text": "Check that parallel tool use is not disabled, and prompt the agent to request independent lookups together in one turn.", "correct": true, "why": "The trace shows one tool per turn; getting the model to issue the lookups in one turn collapses four model calls into one." },
+      { "text": "Raise the tool timeout and add retries so that slow lookups no longer cause the agent to repeat a model call.", "correct": false, "why": "Nothing in the trace shows failed or repeated lookups; longer timeouts and retries can only add time." },
+      { "text": "Use the 1-hour cache lifetime so that the conversation prefix stays cached across all five calls in the turn.", "correct": false, "why": "The calls are seconds apart, so the default lifetime already covers them; lifetime does not change the number of round trips." }
+    ]
+  },
+  {
+    "id": "d6-q12",
+    "lesson": "6.2",
+    "difficulty": 1,
+    "stem": "A clinical-coding assistant has a target of 1.5 seconds to first token at p95. Its median is 0.8 seconds but p95 is 4.2 seconds. The slow requests are almost all the first request of a session started after the service has been idle for more than five minutes; they show 40,000 cache-creation tokens and no cache reads, while fast requests show 40,000 cache-read tokens. Which change best brings p95 within the target?",
+    "select": 1,
+    "options": [
+      { "text": "Move the cache breakpoint from the end of the shared prefix to the final user message of each request.", "correct": false, "why": "A breakpoint on the varying user message writes a new entry every time and would turn every request into a miss." },
+      { "text": "Keep the shared prefix warm with scheduled pre-warm requests, or write it with the 1-hour cache lifetime.", "correct": true, "why": "The tail is cold starts after the 5-minute entry expires; keeping the entry alive lets the first request of a session read it." },
+      { "text": "Enable fast mode on the first request of each session so that the cold start is compensated by faster output.", "correct": false, "why": "Fast mode improves output tokens per second, not time to first token, so it does not address a cache-miss delay." },
+      { "text": "Increase the client timeout and retry count so that slow first requests are retried until they come back fast.", "correct": false, "why": "The slow requests succeed; retrying adds latency and cost and does not make the first attempt any faster." }
+    ]
+  },
+  {
+    "id": "d6-q13",
+    "lesson": "6.2",
+    "difficulty": 3,
+    "stem": "To speed up a long-running support agent, a team added a router that sets the request's effort level per turn: low for turns it classifies as simple, high for the rest. Conversations average 30 turns with a large cached history. After rollout, median latency on simple turns got worse and input spend rose. Traces show that whenever a turn's effort differs from the previous turn's, cache-read tokens fall to near zero and cache-creation tokens spike. What is the most likely explanation?",
+    "select": 1,
+    "options": [
+      { "text": "Low effort makes the model issue more tool calls per turn, and the additional round trips outweigh the saved thinking.", "correct": false, "why": "Lower effort produces fewer and more consolidated tool calls, and this would not explain the collapse in cache reads." },
+      { "text": "The router's classification call delays each request long enough for the 5-minute cache entry to expire first.", "correct": false, "why": "A classifier adds milliseconds to seconds, not minutes, and the misses correlate with effort changes rather than with elapsed time." },
+      { "text": "Effort is part of what is rendered into the prompt, so changing it between turns invalidates the cached conversation.", "correct": true, "why": "Each switch forces the history to be reprocessed and rewritten, which costs more time and money than low effort saves; effort should be fixed per conversation or route." },
+      { "text": "Requests sent at low effort are not eligible for prompt caching, so the simple turns always pay full input price.", "correct": false, "why": "Caching works at every effort level; the misses occur on changes in either direction, not specifically on low-effort turns." }
+    ]
+  },
+  {
+    "id": "d6-q14",
+    "lesson": "6.2",
+    "difficulty": 2,
+    "stem": "A streaming FAQ assistant answers short product questions and makes no tool calls. Its dashboard shows time to first token of 0.7 seconds, yet users see the first word of the answer after about six seconds. Traces show roughly 1,500 thinking tokens generated before the text on a typical request. The route uses a model whose default effort is high, and effort has never been set. Offline evaluation covers this route. Which change best reduces the delay users see?",
+    "select": 1,
+    "options": [
+      { "text": "Set the thinking display so that thinking text is omitted from the stream and the answer text can begin at once.", "correct": false, "why": "Display controls what is returned, not whether the model thinks; the thinking time and its tokens remain." },
+      { "text": "Pre-warm the prompt cache every few minutes so that the model starts responding to each question sooner.", "correct": false, "why": "First-token time is already 0.7 seconds; the delay is thinking between the first token and the first visible text." },
+      { "text": "Lower `max_tokens` to 200 so the model has less room and reaches its answer text earlier in the response.", "correct": false, "why": "Thinking counts toward `max_tokens` and the model cannot see the cap, so the response would be cut off before any answer text." },
+      { "text": "Lower the effort level on this route and confirm on the evaluation set that answer quality is unchanged.", "correct": true, "why": "Effort governs how much the model thinks before answering; simple FAQ answers often hold quality at lower effort, and the evaluation verifies it." }
+    ]
+  }
+]

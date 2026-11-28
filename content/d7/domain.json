@@ -1,0 +1,28 @@
+{
+  "id": 7,
+  "title": "Runtime Guardrails and Production Security",
+  "weight": 11,
+  "summary": "This domain tests whether you can judge and operate the security of a live tool-using agent: which guardrail layer catches which failure, where enforcement must be deterministic, how an injection turns into exfiltration, and how identity, secrets and audit hold up across a fleet. CCDV-F asked you to recognise prompt injection, hooks and key hygiene; CCDV-P gives you an incident, a red-team finding or a metric and asks for the control that actually closes the path, as opposed to one that only detects it or only asks the model to behave.",
+  "glossary": [
+    { "term": "Guardrail layer", "def": "A control placed at one point of the request path: input screen, model instructions, tool-call gate, execution sandbox, output filter, or audit. Each layer catches a different class of failure and none is complete alone." },
+    { "term": "Deterministic enforcement", "def": "A control executed by code outside the model, such as a permission rule, hook, sandbox or approval gate, that holds whatever the prompt or injected text says. Required for irreversible actions." },
+    { "term": "Prevent vs detect", "def": "A preventive control runs before the action and can stop it. A detective control such as logging, alerting or post-tool review runs after and can only report or limit follow-on damage." },
+    { "term": "PreToolUse hook", "def": "A hook that runs before a tool call and can deny it, by exiting with code 2 or returning a deny permission decision. Its deny applies even in bypassPermissions mode; its allow never overrides a deny rule." },
+    { "term": "Permission rule order", "def": "Claude Code evaluates rules deny first, then ask, then allow, and the first match wins. A specific allow rule cannot carve an exception out of a broader deny rule." },
+    { "term": "Approval gate", "def": "A step that pauses an action until a person has seen and accepted the exact call. Classifier-based or server-evaluated approval reduces prompts but is not a human checkpoint." },
+    { "term": "Sandbox", "def": "An OS- or infrastructure-enforced boundary that limits which files and network hosts the agent's code can reach. It needs filesystem and network isolation together to stop both exfiltration and escape." },
+    { "term": "Egress allowlist", "def": "A list of the only outbound hosts an agent environment may contact, usually enforced at a proxy. Every allowed host is still a possible exfiltration destination." },
+    { "term": "Refusal stop reason", "def": "A successful HTTP 200 response whose stop_reason is refusal because a safety classifier declined the request. The handler discards partial output and routes to a fallback model or a safe message instead of retrying blindly." },
+    { "term": "False positive / false negative", "def": "A false positive is legitimate traffic blocked by a filter; a false negative is an attack that passes. With low attack base rates, even a small false-positive rate means most blocks hit legitimate users." },
+    { "term": "Indirect prompt injection", "def": "Instructions hidden in third-party content the agent reads on behalf of an honest user, such as an email, web page, file or tool result. The attacker needs no access to the application itself." },
+    { "term": "Lethal trifecta", "def": "The combination of private data access, exposure to untrusted input and an external communication channel in one agent. Removing any one of the three breaks the exfiltration path." },
+    { "term": "Tool poisoning", "def": "An attack in which a tool's description, schema or result carries instructions that steer the agent, or a server changes its tools after being approved. Mitigated by server allowlists and approval-by-default for MCP tools." },
+    { "term": "Memory poisoning", "def": "An injected instruction that is written to persistent memory and replayed in later sessions or to other users. It survives conversation resets and must be purged from the store." },
+    { "term": "Excessive Agency", "def": "The OWASP LLM risk of giving a model more tools, permissions or autonomy than its task needs. It is what turns a successful injection or a model error into real damage." },
+    { "term": "Token passthrough", "def": "An MCP anti-pattern in which a server accepts a token that was not issued for it and forwards it to a downstream API. The MCP authorization specification forbids it; servers must validate the token audience." },
+    { "term": "Confused deputy", "def": "An attack where a privileged intermediary is tricked into using its authority for an attacker. In MCP it arises when a proxy server with a static client ID skips per-client consent." },
+    { "term": "NIST AI RMF", "def": "The voluntary NIST AI Risk Management Framework 1.0, organised into four functions: Govern, Map, Measure and Manage. NIST AI 600-1 is its Generative AI Profile, which defines twelve generative-AI risks." },
+    { "term": "Workload Identity Federation", "def": "Authentication in which a workload exchanges a short-lived OIDC token from its own identity provider for a short-lived Claude API token bound to a service account. It removes static API keys from the environment." },
+    { "term": "Service account", "def": "A named non-human principal in an Anthropic organisation that a service account key or a federated token acts as. One per workload gives each agent an attributable identity." }
+  ]
+}

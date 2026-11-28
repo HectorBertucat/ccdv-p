@@ -1,0 +1,28 @@
+{
+  "id": 8,
+  "title": "Agent Fleet Operations for Software Delivery",
+  "weight": 10,
+  "summary": "This domain tests whether you can run many coding agents as an engineering system: deciding when parallel fan-out helps, keeping verification ahead of generation, operating agents unattended with bounds and escalation, and enforcing organisation-wide policy that individuals cannot override. CCDV-F covers using Claude Code in one session and one repository; here the unit is the fleet and the organisation, and the questions are about decomposition, calibration, oversight and governance rather than commands.",
+  "glossary": [
+    { "term": "Fan-out", "def": "Splitting one engineering task into units that several agents work on at the same time. It pays only when the units are independent, own their files and can each be verified alone." },
+    { "term": "Git worktree", "def": "A separate working directory on its own branch that shares the repository's history. It isolates file edits between parallel agents but not databases, ports, caches or the shared .git directory." },
+    { "term": "Monolithic task", "def": "A task with a single blocker that every agent hits first. Adding agents produces duplicate fixes that overwrite each other; the remedy is to re-decompose, not to widen." },
+    { "term": "Hot file", "def": "A file every unit must change, such as a lockfile, a registry or a changelog. It is taken out of the parallel units and edited by one owner in a sequential step." },
+    { "term": "Dynamic workflow", "def": "A script, written by Claude and executed by a runtime, that orchestrates many subagents. The script holds the loop, branching and intermediate results instead of Claude's context." },
+    { "term": "Agent team", "def": "An experimental Claude Code feature in which a lead session coordinates teammate sessions through a shared task list and direct messages. Teammates are not isolated in worktrees." },
+    { "term": "Merge queue", "def": "A branch-protection mechanism that tests each change against the combined state it will merge into, catching breakage that individually green pull requests hide." },
+    { "term": "Shadow mode", "def": "Running a reviewer or policy on real changes so that it reports what it would decide while the actual merge decision stays unchanged. In Claude Approvals this is mode: observe." },
+    { "term": "Calibration", "def": "Measuring an AI reviewer's verdicts against human decisions and real outcomes on the same changes, per risk tier, before giving it authority and again whenever the model or instructions change." },
+    { "term": "Risk tiering", "def": "Classifying code paths by the damage a bad change could do, then deciding per tier how much human approval is required and where automated review may stand in for a person." },
+    { "term": "Required check", "def": "A status check that the code host refuses to merge without. It turns a review result from a detect control into a prevent control." },
+    { "term": "REVIEW.md", "def": "A repository file holding review-only instructions for managed Code Review, such as what counts as Important and what to skip. It is read from the base or default branch, never from the pull request." },
+    { "term": "Headless mode", "def": "Running Claude Code non-interactively with claude -p. Permissions, turn and budget caps and output format must be decided up front because nobody is present to answer prompts." },
+    { "term": "Goal evaluator", "def": "The separate small model that judges a /goal condition after every turn. It reads only the conversation and does not run commands or read files." },
+    { "term": "Durable checkpoint", "def": "Progress that survives the process: a commit on a dedicated branch plus a progress record. Session checkpoints, by contrast, only undo local file-tool edits." },
+    { "term": "First responder agent", "def": "An event-triggered agent that investigates a failure and prepares evidence and a proposed fix. Merge, deploy and rollback stay behind human approval enforced outside the model." },
+    { "term": "Managed settings", "def": "The top tier of Claude Code settings, delivered by the admin console, MDM or a system file. User, project and command-line settings cannot override a managed key." },
+    { "term": "Managed-only lock", "def": "A key read only from a managed source, such as allowManagedMcpServersOnly, that stops lower scopes from adding entries to a list the organisation controls." },
+    { "term": "MCP allowlist", "def": "The allowedMcpServers list that filters which configured MCP servers may load, matched by URL, command or name. Without its lock, users can broaden it from their own settings." },
+    { "term": "LLM gateway", "def": "A proxy the organisation runs between Claude Code and the model provider. Developers authenticate to it with individual credentials while it holds the provider credential, centralising attribution, budgets and audit." }
+  ]
+}

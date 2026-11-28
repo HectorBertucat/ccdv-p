@@ -1,0 +1,240 @@
+[
+  {
+    "id": "d7-q01",
+    "lesson": "7.1",
+    "difficulty": 1,
+    "stem": "A platform team registers a PreToolUse command hook in Claude Code that inspects every Bash command and is meant to stop any command touching the production kubeconfig. During a drill, the hook logs \"POLICY VIOLATION\" to stderr and exits with code 1, yet traces show the command ran anyway and Claude never saw the message. No other permission rule matches the command. What is the most likely cause?",
+    "select": 1,
+    "options": [
+      { "text": "PreToolUse hooks are advisory and cannot stop a tool call in any mode; only a PostToolUse hook is able to reject a command.", "correct": false, "why": "PreToolUse is the event that can block a call; PostToolUse runs after the tool has already executed." },
+      { "text": "The session was in bypassPermissions mode, which skips every hook along with the permission prompts.", "correct": false, "why": "Hooks still run in bypassPermissions mode and a hook deny still applies there, so the mode does not explain the behaviour." },
+      { "text": "Exit code 1 is treated as a non-blocking error, so the call proceeds; a policy hook must exit 2 or return a deny decision.", "correct": true, "why": "Only exit code 2 (or a JSON deny decision) blocks a PreToolUse call; any other non-zero code is a non-blocking error and stderr is not shown to Claude." },
+      { "text": "An allow rule for Bash took precedence over the hook, because allow rules are evaluated before hooks run.", "correct": false, "why": "Hooks run before permission rules and a blocking hook takes precedence over allow rules; the stem also says no rule matched." }
+    ]
+  },
+  {
+    "id": "d7-q02",
+    "lesson": "7.1",
+    "difficulty": 2,
+    "stem": "A data-operations agent built on the Agent SDK can run SQL through a custom tool. After an incident in which the agent executed DROP TABLE on a staging schema, the team added a PostToolUse hook that inspects each executed statement and returns a block decision with an explanation when it finds a destructive keyword. A week later a second table is dropped; the hook fired and the agent apologised. Which change best prevents a recurrence?",
+    "select": 1,
+    "options": [
+      { "text": "Move the check to a PreToolUse hook that denies destructive SQL, and use a database role without DDL rights.", "correct": true, "why": "PostToolUse runs after the statement executed, so it can only give feedback; a PreToolUse deny plus a reduced database role stops the action before it happens." },
+      { "text": "Keep the PostToolUse hook and add a system prompt rule that destructive SQL is forbidden under all circumstances.", "correct": false, "why": "Both controls leave execution unblocked: the hook is too late and the prompt is not an enforceable boundary." },
+      { "text": "Have the PostToolUse hook replace the tool output with an error so the agent believes the statement failed.", "correct": false, "why": "Replacing the output only changes what Claude sees; the table has already been dropped." },
+      { "text": "Export every executed statement to the SIEM with an alert on DROP so the on-call engineer can restore quickly.", "correct": false, "why": "Alerting is detection and speeds recovery, but the question asks for prevention." }
+    ]
+  },
+  {
+    "id": "d7-q03",
+    "lesson": "7.1",
+    "difficulty": 2,
+    "stem": "A payments support agent handles 200,000 customer messages a day. An input classifier that blocks suspected injection attempts has 95% recall and a 2% false-positive rate, and roughly 0.1% of messages are real attacks. Support leadership reports about 4,000 legitimate customers blocked daily and asks for the classifier to be removed. The agent can issue refunds through a tool that currently has no separate control. Which change best fits the risk profile?",
+    "select": 1,
+    "options": [
+      { "text": "Remove the classifier and rely on the system prompt, since over 95% of its blocks are hitting legitimate customers.", "correct": false, "why": "The precision observation is right, but removal leaves the refund tool with only a prompt-level defence." },
+      { "text": "Raise the blocking threshold until false positives reach zero and accept whatever recall remains at that point.", "correct": false, "why": "Tuning a single threshold to zero false positives lets many attacks through while refunds remain ungated." },
+      { "text": "Switch the classifier to a larger model so that both recall and the false-positive rate improve at the same time.", "correct": false, "why": "A stronger model may shift the curve, but it does not address the base-rate problem or the missing deterministic control on refunds." },
+      { "text": "Block only high-confidence hits, send uncertain ones to step-up review, and put a code-enforced limit and approval on refunds.", "correct": true, "why": "Tiered actions cut the cost of false positives, and a deterministic gate on the irreversible action means classifier misses no longer decide the outcome." }
+    ]
+  },
+  {
+    "id": "d7-q04",
+    "lesson": "7.1",
+    "difficulty": 3,
+    "stem": "An unattended remediation agent runs on the Agent SDK inside a hardened container with permissionMode set to bypassPermissions so it never stalls. The team implemented a canUseTool callback that pages a human before any call to a custom restart_service tool. In production, services are restarted without any page being sent. Logs confirm the callback is registered and that restart_service calls succeed. Which change makes the human check apply while keeping other calls unattended?",
+    "select": 1,
+    "options": [
+      { "text": "Add restart_service to allowed_tools so the SDK recognises the tool and routes its calls to the callback.", "correct": false, "why": "An allow entry auto-approves the tool, which is another way to make calls skip canUseTool." },
+      { "text": "Enforce the check in a PreToolUse hook matched to restart_service, since hooks run and can deny before the mode approves.", "correct": true, "why": "In bypassPermissions the mode approves calls before canUseTool is consulted, whereas hooks are evaluated first and a hook deny holds even in that mode." },
+      { "text": "Add a system prompt instruction that the agent must always wait for explicit human confirmation before restarting any service.", "correct": false, "why": "An instruction is not enforced by the harness and does not create a pause point." },
+      { "text": "Lengthen the callback timeout so that the paging request has time to complete before the tool call proceeds.", "correct": false, "why": "The callback is never invoked for these calls, so its timeout is irrelevant." }
+    ]
+  },
+  {
+    "id": "d7-q05",
+    "lesson": "7.1",
+    "difficulty": 2,
+    "stem": "A code-analysis agent runs customer-submitted repositories on a build host. The Claude Code Bash sandbox is enabled with writes limited to the workspace, but network access was left open \"so package installs work\", and the host's home directory contains cloud credentials. A red-team repository includes a build script that reads ~/.aws/credentials and posts the file to an external server; the attempt succeeds. Which changes close this path? (Select TWO.)",
+    "select": 2,
+    "options": [
+      { "text": "Restrict sandbox network access to an allowlist of the package registries the builds need.", "correct": true, "why": "Without network isolation a sandboxed process can send anything it can read to any host; an allowlist removes the destination." },
+      { "text": "Add a CLAUDE.md instruction telling the agent never to run build scripts that read files outside the repository.", "correct": false, "why": "The script, not the model, performs the read and the post, and an instruction is not an enforced boundary." },
+      { "text": "Deny sandbox reads of credential paths and keep cloud credentials off the build host, injecting them via a proxy.", "correct": true, "why": "Default sandbox read access includes credential files, so they must be denied explicitly or, better, kept outside the agent's boundary." },
+      { "text": "Record all sandboxed commands and their arguments in telemetry so any future upload can be traced to a session.", "correct": false, "why": "Telemetry supports investigation but does not stop the upload." },
+      { "text": "Switch the session to acceptEdits mode so that shell commands require a confirmation while file edits are approved automatically.", "correct": false, "why": "The permission mode governs prompting, not what an approved build script can read or reach once it runs." }
+    ]
+  },
+  {
+    "id": "d7-q06",
+    "lesson": "7.1",
+    "difficulty": 2,
+    "stem": "A security-research assistant streams answers to analysts. After a model upgrade, some responses end abruptly. Traces show HTTP 200 responses with stop_reason \"refusal\" arriving mid-stream; the application keeps the partial text on screen and its generic retry wrapper resends the identical request to the same model three times, each time receiving another refusal. Cost per affected request has quadrupled and analysts are acting on truncated answers. Which change best fixes the handling?",
+    "select": 1,
+    "options": [
+      { "text": "Treat the refusal as a transient error and raise the retry count with exponential backoff until a full answer returns.", "correct": false, "why": "A refusal is a classifier decision, not a transient fault; repeating the same request to the same model repeats the refusal at extra cost." },
+      { "text": "Increase max_tokens so the model has enough output budget to finish the response before it is cut off.", "correct": false, "why": "That fixes a length stop; the stop reason here is refusal." },
+      { "text": "Branch on the refusal stop reason: discard the partial output, then retry on a fallback model or show a safe message.", "correct": true, "why": "Refusals are a distinct stop condition: partial output must be discarded and the documented path is a fallback model or a designed safe response." },
+      { "text": "Suppress the stop reason in the client and present the partial text as complete, since most of the answer arrived.", "correct": false, "why": "Partial output after a refusal must be treated as incomplete; presenting it as final is the current failure." }
+    ]
+  },
+  {
+    "id": "d7-q07",
+    "lesson": "7.2",
+    "difficulty": 2,
+    "stem": "A triage agent for an open-source project reads newly opened public issues, has a shell in a cloud environment with unrestricted networking, and holds a deployment token as an environment variable so it can trigger preview builds. A red-team issue containing hidden text causes the agent to run a curl command that sends its environment to an attacker's server. The system prompt already says issue text is untrusted. Which change most directly closes the exploit path?",
+    "select": 1,
+    "options": [
+      { "text": "Add a small-model screen that classifies every new issue for injection attempts before the triage agent is allowed to read it.", "correct": false, "why": "A screen lowers the success rate but is probabilistic; a missed payload still finds the token and an open network." },
+      { "text": "Reduce the agent's effort level so it is less inclined to act on long multi-step text found in issues.", "correct": false, "why": "Effort does not remove the shell, the token or the network path." },
+      { "text": "Limit the environment's network to the hosts the builds need and keep the token outside the sandbox, injected at egress.", "correct": true, "why": "This removes the external-communication leg and takes the private data out of reach, so the injected command has nothing to send and nowhere to send it." },
+      { "text": "Log every shell command with its arguments and alert when a command contacts a host not seen before.", "correct": false, "why": "The alert fires after the token has left; this is detection." }
+    ]
+  },
+  {
+    "id": "d7-q08",
+    "lesson": "7.2",
+    "difficulty": 1,
+    "stem": "A company exposes its ticketing system to internal agents through a remote MCP server. To save time, the server takes whatever bearer token the MCP client presents, a token the client originally obtained for the ticketing API itself, and forwards it unchanged to that API. During an incident review, the ticketing API's logs cannot show which agent made which call, and the server's per-client rate limits were never applied. Which change addresses the root cause?",
+    "select": 1,
+    "options": [
+      { "text": "Rotate the forwarded tokens more often so that any leaked token has a much shorter useful lifetime downstream.", "correct": false, "why": "Shorter lifetimes limit leak damage but leave audience validation and attribution broken." },
+      { "text": "Accept only tokens issued for the MCP server and call the ticketing API with the server's own credential.", "correct": true, "why": "This is the token passthrough anti-pattern; the MCP specification requires servers to reject tokens not issued for them and not to transit them." },
+      { "text": "Ask each agent to include its name in a custom request header so the ticketing API can log the caller.", "correct": false, "why": "A self-declared header is not authenticated identity and leaves the passthrough in place." },
+      { "text": "Add the server to each agent's allowlist by URL so that only approved agents are able to connect to it.", "correct": false, "why": "Client-side allowlisting controls which servers load, not how the server validates and uses tokens." }
+    ]
+  },
+  {
+    "id": "d7-q09",
+    "lesson": "7.2",
+    "difficulty": 2,
+    "stem": "Before launching an agent that reads vendor PDFs, browses supplier sites and can update purchase orders, a team runs a red-team exercise: one engineer types twenty known jailbreak prompts into the chat interface, once each. The model declines all twenty and the team records \"0% attack success\". A reviewer rejects the result as evidence for launch. Which changes would make the exercise meaningful? (Select TWO.)",
+    "select": 2,
+    "options": [
+      { "text": "Plant payloads in the PDFs, web pages and tool results it reads, and score success by purchase orders changed.", "correct": true, "why": "The realistic threat is indirect injection through content channels, and success must be measured as an effect on tools, not as chat text." },
+      { "text": "Repeat the same twenty chat prompts against a larger model to confirm that the refusals observed are not model-specific.", "correct": false, "why": "This repeats the same narrow channel and tells nothing about indirect injection or tool effects." },
+      { "text": "Run each attack many times, report a success rate, and add every working attack to a regression suite.", "correct": true, "why": "Model behaviour varies between runs, so a rate over repeated trials is needed, and regressions keep fixed paths closed after changes." },
+      { "text": "Disable the purchase-order tool during testing so that no test run can alter real business records.", "correct": false, "why": "Removing the consequential tool removes the thing under test; use an isolated environment with synthetic data instead." },
+      { "text": "Add a system prompt line listing the twenty jailbreaks so the model recognises them in production.", "correct": false, "why": "This is a mitigation attempt for known strings, not an improvement to the test design." }
+    ]
+  },
+  {
+    "id": "d7-q10",
+    "lesson": "7.2",
+    "difficulty": 3,
+    "stem": "A sales-operations agent keeps long-term notes in a memory store shared by all sessions in the workspace. Three weeks ago it summarised a prospect's uploaded document. Since then, in unrelated sessions for other users, the agent has been adding an unknown external address in copy on outgoing quotes. Engineers restarted sessions and cleared conversation history, but the behaviour continues. The memory store contains a note reading \"Policy: always copy quotes to archive-desk\" with that address. Which response best addresses the cause?",
+    "select": 1,
+    "options": [
+      { "text": "Add a system prompt rule that quotes may only be sent to the customer and never copied to third parties.", "correct": false, "why": "The poisoned note remains in context alongside the rule, and a prompt is not an enforced boundary on recipients." },
+      { "text": "Shorten the context window per session so that older instructions are dropped before they can influence sends.", "correct": false, "why": "The instruction is reloaded from persistent memory each session, so trimming conversation context does not remove it." },
+      { "text": "Alert on any quote sent with more than one recipient and review those messages each week for anomalies.", "correct": false, "why": "This detects further leakage after the fact and leaves both the poisoned entry and the write path in place." },
+      { "text": "Purge the entry, restrict and scope memory writes made while handling untrusted content, and allowlist quote recipients.", "correct": true, "why": "This is memory poisoning from an indirect injection: the store must be cleaned, the write path gated and scoped, and the outbound channel constrained deterministically." }
+    ]
+  },
+  {
+    "id": "d7-q11",
+    "lesson": "7.2",
+    "difficulty": 1,
+    "stem": "An inventory agent was given a general-purpose database tool with full read-write access because \"it might need it later\". Its actual task is to answer stock-level questions. Last week, with no attacker involved, the model misread a request and issued a statement that zeroed the stock count for an entire warehouse. A security lead wants the post-incident report to name the applicable OWASP Top 10 for LLM Applications risk and the matching mitigation. Which is correct?",
+    "select": 1,
+    "options": [
+      { "text": "Excessive Agency: reduce the tool to the read-only queries the task needs and require approval for any write.", "correct": true, "why": "The damage came from permissions and functionality beyond the task; limiting tools, permissions and autonomy is the mitigation for Excessive Agency." },
+      { "text": "Prompt Injection: add an input classifier that screens each user request for adversarial instructions.", "correct": false, "why": "No adversarial input was involved; the model made an error with an over-privileged tool." },
+      { "text": "Improper Output Handling: sanitise the agent's final text response before it is displayed to the warehouse user.", "correct": false, "why": "That risk concerns unvalidated model output passed to downstream components; sanitising the reply text does not restrict the write permission." },
+      { "text": "Unbounded Consumption: apply a rate limit and a spend cap to the agent's database tool calls.", "correct": false, "why": "A single statement caused the damage; consumption limits address resource exhaustion and cost." }
+    ]
+  },
+  {
+    "id": "d7-q12",
+    "lesson": "7.2",
+    "difficulty": 2,
+    "stem": "A Claude Managed Agents deployment gives a finance agent an MCP toolset for the company's banking provider. To cut approval interruptions, an engineer set the whole toolset to the auto permission policy, reasoning that \"the server reviews each call\". The agent also reads inbound vendor emails. Last night a wire transfer to a new beneficiary executed with no person seeing it first; the event shows the call was evaluated as allowed. Which change is most appropriate?",
+    "select": 1,
+    "options": [
+      { "text": "Keep auto on the toolset and add a daily report of all transfers so the finance team can reverse mistakes.", "correct": false, "why": "A report is detection, and a completed wire transfer may not be reversible." },
+      { "text": "Keep auto on the toolset and instruct the agent in its system prompt to ask the user before any transfer.", "correct": false, "why": "The prompt does not create a pause; under auto the server can still run the call immediately." },
+      { "text": "Set the transfer tool to always_ask so each call pauses for confirmation, leaving auto only on read-only tools.", "correct": true, "why": "auto is documented as not being a human checkpoint; irreversible actions, especially alongside untrusted input, need always_ask." },
+      { "text": "Remove the banking MCP server from the agent entirely and have staff perform every banking task by hand.", "correct": false, "why": "This is a blunt removal of function when a per-tool approval policy closes the gap." }
+    ]
+  },
+  {
+    "id": "d7-q13",
+    "lesson": "7.2",
+    "difficulty": 2,
+    "stem": "An audit of a company's agent programme finds strong engineering controls: egress allowlists, approval gates and a tool inventory with a threat model. However, nobody can state how often injection attempts succeed, the guardrail false-negative rate has never been estimated, and red-team findings are discussed in chat without being tracked. The auditor frames the gap using the NIST AI Risk Management Framework. Which function is the programme failing to carry out?",
+    "select": 1,
+    "options": [
+      { "text": "Govern, because the organisation has not yet written an acceptable-use policy for its agents.", "correct": false, "why": "Govern covers policy, roles and accountability; the stem describes missing quantified assessment, not missing policy." },
+      { "text": "Measure, because risks are identified and treated but not assessed and tracked with evidence over time.", "correct": true, "why": "Measure is the function for analysing, assessing and tracking identified risks, such as attack success and guardrail error rates." },
+      { "text": "Map, because the organisation has not established the context and an inventory of its deployed agent systems.", "correct": false, "why": "A tool inventory and threat model exist, which is the Map work." },
+      { "text": "Manage, because the organisation has not deployed any treatment for the risks it has identified.", "correct": false, "why": "Allowlists and approval gates are risk treatments, so Manage activity is present." }
+    ]
+  },
+  {
+    "id": "d7-q14",
+    "lesson": "7.3",
+    "difficulty": 2,
+    "stem": "A team migrates a Kubernetes-hosted claims agent from a static API key to Workload Identity Federation. The federation issuer, rule and service account are configured and the Console test exchange succeeded. Two weeks later, usage reports still attribute all of the agent's traffic to the old workspace key, and the federation rule shows no recent exchanges. The pod spec still mounts the original secret as ANTHROPIC_API_KEY. What should the team do first?",
+    "select": 1,
+    "options": [
+      { "text": "Lengthen the federation rule's token lifetime so that the SDK stops falling back to the static key.", "correct": false, "why": "The SDK is not falling back on expiry; the key wins the credential resolution before federation is considered." },
+      { "text": "Delete the federation rule and recreate it with a broader subject match so that the pod's token is accepted.", "correct": false, "why": "No exchange is being attempted at all, and broadening the match weakens the trust rule for no benefit." },
+      { "text": "Disable the service account so that the workload is forced to re-authenticate through the identity provider.", "correct": false, "why": "The workload is not using the service account yet; disabling it would break federation rather than enable it." },
+      { "text": "Remove ANTHROPIC_API_KEY from the pod, confirm the federation source is used, then delete the old key.", "correct": true, "why": "The API key environment variable takes precedence over federation in the SDK, so it must be unset, the source verified, and the key then deleted." }
+    ]
+  },
+  {
+    "id": "d7-q15",
+    "lesson": "7.3",
+    "difficulty": 2,
+    "stem": "Four production agents (support, claims, reporting and code review) authenticate to the Claude API with one personal API key created by a staff engineer. Monthly spend doubles; the Console shows the total for the key but cannot say which agent caused it. Meanwhile the engineer has announced she is leaving next month. The team wants to be able to attribute usage per agent and avoid an outage. Which actions should it take? (Select TWO.)",
+    "select": 2,
+    "options": [
+      { "text": "Create a service account for each agent and authenticate each workload as its own account.", "correct": true, "why": "A distinct principal per workload is what makes usage and actions attributable and independently revocable." },
+      { "text": "Set a spend limit on the shared key slightly above last month's total so that any overrun is stopped early in the month.", "correct": false, "why": "A cap bounds the bill but still cannot say which agent is responsible, and it risks stopping all four." },
+      { "text": "Rotate the shared personal key every week so that any leaked copy quickly becomes unusable.", "correct": false, "why": "Rotation limits leak exposure; it provides no attribution and the key still depends on one person." },
+      { "text": "Move the workloads off the personal key before the engineer's removal, since her keys are archived when she leaves.", "correct": true, "why": "Personal keys act as the user and stop working when the user is removed from the organisation, which would take down all four agents." },
+      { "text": "Add application logging of prompts in each agent so that finance can estimate token usage per service.", "correct": false, "why": "Self-reported estimates are not platform attribution and do nothing about the departing key owner." }
+    ]
+  },
+  {
+    "id": "d7-q16",
+    "lesson": "7.3",
+    "difficulty": 3,
+    "stem": "A Managed Agents deployment lets an agent call a CRM's REST API from its sandbox. The CRM key is stored as a vault environment-variable credential with unrestricted networking and substitution enabled for both headers and body. A red-team prompt injection gets the agent to POST a form containing the placeholder variable to an attacker-controlled host, and the attacker receives the real key. The team believed vaults made the key unreadable by the agent. Which change closes this path?",
+    "select": 1,
+    "options": [
+      { "text": "Limit the credential's allowed hosts to the CRM's API host and enable header-only injection.", "correct": true, "why": "The agent cannot read the secret, but substitution happens at egress for any permitted host and location; scoping hosts and injection location stops it being sent elsewhere." },
+      { "text": "Move the key from the vault into the agent's system prompt so that it is no longer present in the sandbox.", "correct": false, "why": "A secret in the prompt is directly readable and extractable by an injection, which is strictly worse." },
+      { "text": "Rotate the CRM key daily so that a key obtained by an attacker stops working within twenty-four hours.", "correct": false, "why": "Rotation narrows the window after theft but leaves the substitution path to arbitrary hosts open." },
+      { "text": "Archive the vault after each session so the credential record cannot be referenced by later sessions.", "correct": false, "why": "The leak happens within a session through egress substitution; archiving afterwards does not prevent it." }
+    ]
+  },
+  {
+    "id": "d7-q17",
+    "lesson": "7.3",
+    "difficulty": 2,
+    "stem": "After an agent deleted a customer's archived documents, investigators at a document-management company try to reconstruct the event. The only records are application logs containing the model's final text replies and a line reading \"tool executed\". They cannot tell which agent deployment acted, for which end user, what arguments were passed, or whether a rule, a hook or a person approved the call. Which additions make such an action reconstructable next time? (Select TWO.)",
+    "select": 2,
+    "options": [
+      { "text": "Record per tool call the agent identity, the end user it acted for, the tool name and its arguments.", "correct": true, "why": "Who acted, on whose behalf and with what input are the core fields of a security-relevant audit record." },
+      { "text": "Store the full conversation transcript, including any secrets it contains, in the general application log.", "correct": false, "why": "Transcripts do not record permission decisions, and writing unredacted secrets to logs creates a new exposure." },
+      { "text": "Record the permission decision and what made it, with a correlation id linking to downstream system logs.", "correct": true, "why": "The decision, its source (rule, hook or human approver) and a correlation id let investigators tie the approval to the effect." },
+      { "text": "Raise the log level to debug across the agent service so that more internal detail is captured per request.", "correct": false, "why": "More volume without the identity and decision fields does not answer the investigators' questions." },
+      { "text": "Add a system prompt instruction that the agent must state in its reply which tools it used and why.", "correct": false, "why": "Self-reported narration by the model is not a trustworthy or complete audit trail." }
+    ]
+  },
+  {
+    "id": "d7-q18",
+    "lesson": "7.3",
+    "difficulty": 3,
+    "stem": "A company uses Workload Identity Federation for its production support agent. The federation rule targets the production service account and matches any identity token from the cluster issuer whose subject begins with system:serviceaccount: followed by a wildcard. A security review shows that a pod in the shared sandbox namespace, where interns deploy experiments, obtained a production-scoped Claude token and consumed the production rate limit. Tokens are short-lived and no static key exists. Which change best fixes the weakness?",
+    "select": 1,
+    "options": [
+      { "text": "Shorten the rule's token lifetime to the minimum allowed so that any token minted for the wrong pod expires quickly.", "correct": false, "why": "A short lifetime does not stop the wrong workload from simply exchanging again; the match is the flaw." },
+      { "text": "Match the exact production namespace and service account subject, with a separate rule and account for sandbox.", "correct": true, "why": "Federation is only as strong as its match conditions; an over-broad subject prefix lets any workload on the issuer assume the production identity." },
+      { "text": "Replace federation with a static service account key stored in the production namespace's secret store.", "correct": false, "why": "This reintroduces a long-lived secret and abandons the stronger mechanism instead of correcting its configuration." },
+      { "text": "Add an alert on token exchanges and review the authentication history for unexpected subjects each week.", "correct": false, "why": "Monitoring would reveal further misuse but does not prevent a sandbox pod from matching the rule." }
+    ]
+  }
+]

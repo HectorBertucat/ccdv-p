@@ -1,0 +1,902 @@
+[
+  {
+    "id": "d2-q01",
+    "lesson": "2.1",
+    "difficulty": 2,
+    "stem": "A document-processing service on the Claude API starts returning HTTP 429 on every request on the 27th of the month. Workers retry with exponential backoff, and the queue keeps growing for six hours. Traces show the 429 responses carry no retry-after header, and the error body contains error.details.error_code set to enforced_spend_limit_reached. Token usage in the hour before the incident was well below the organization's ITPM and OTPM limits. Which action should the team take first?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Widen the backoff window and raise the retry count so that requests succeed once the per-minute token bucket has had time to refill.",
+        "correct": false,
+        "why": "The token bucket is not the cause: this 429 is the monthly spend cap, which does not clear with backoff, so more retries only add failed calls."
+      },
+      {
+        "text": "Lower the worker concurrency so the service stays under its requests-per-minute limit and the 429 responses stop.",
+        "correct": false,
+        "why": "Usage was under the rate limits; throttling concurrency addresses RPM, a different 429 cause from the spend cap named in the error code."
+      },
+      {
+        "text": "Stop retrying this error class, pause intake, and get the monthly spend cap or usage tier raised, since access will not resume through backoff.",
+        "correct": true,
+        "why": "The error code identifies the tier spend cap: there is no retry-after and every retry fails until access resumes or the limit is raised, so the handler must not retry and the fix is administrative."
+      },
+      {
+        "text": "Fail the affected requests over to a smaller model in the same organization until the primary model starts accepting traffic again.",
+        "correct": false,
+        "why": "The spend cap applies to the organization's API usage, not to one model, so a fallback model in the same organization is blocked as well."
+      }
+    ]
+  },
+  {
+    "id": "d2-q02",
+    "lesson": "2.1",
+    "difficulty": 1,
+    "stem": "After a model upgrade, a claims-triage service sees about 4 percent of responses return HTTP 200 with stop_reason set to refusal and stop_details.category set to reasoning_extraction. The system prompt instructs the model to write its complete step-by-step reasoning inside a reasoning tag before the final verdict, because auditors read that text. The current fallback policy retries each refused request on a second model, and most of those retries are refused too. Which change best resolves the refusals?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Rewrite the prompt so it asks for a short justification with supporting evidence, and read reasoning from summarized thinking blocks instead of the output text.",
+        "correct": true,
+        "why": "This category is triggered by asking the model to reproduce its reasoning in the output; it has no recommended fallback model, so the fix is to change the prompt and use the supported way to view reasoning."
+      },
+      {
+        "text": "Add a third model to the fallback chain so that a refused request has one more chance of being answered.",
+        "correct": false,
+        "why": "The trigger is in the prompt, so other models that carry the same classifier decline it as well, and each extra attempt adds cost."
+      },
+      {
+        "text": "Retry each refused request on the same model with exponential backoff, because classifier refusals are transient and usually clear on a second attempt.",
+        "correct": false,
+        "why": "A refusal is not a transient failure; the same request on the same model is declined again and still counts against rate limits."
+      },
+      {
+        "text": "Treat the refused responses as truncated and raise max_tokens so the model has enough room to complete its reasoning section.",
+        "correct": false,
+        "why": "The stop reason is a refusal, not a length stop; output budget has nothing to do with a classifier decline."
+      }
+    ]
+  },
+  {
+    "id": "d2-q03",
+    "lesson": "2.1",
+    "difficulty": 2,
+    "stem": "A chat product streams responses from the Messages API through an Anthropic SDK with default settings. During a capacity event, users report answers that stop mid-sentence with no error message. The team's handler catches the SDK's rate-limit and overloaded exceptions by HTTP status and retries them, yet logs show that handler never ran for the affected requests. Traces show each affected stream opened with HTTP 200 and later received an SSE error event with type overloaded_error. What is the most likely cause?",
+    "select": 1,
+    "options": [
+      {
+        "text": "The SDK exhausted its default retries on the overloaded error before the handler ran, so the handler was never given the exception.",
+        "correct": false,
+        "why": "The SDK does not retry an error that arrives inside an already-open stream, so there were no retries to exhaust."
+      },
+      {
+        "text": "The responses reached the max_tokens limit, which ends the stream early and is reported to the client as an overloaded error event.",
+        "correct": false,
+        "why": "A length stop is reported as stop_reason max_tokens in a message_delta event, not as an error event."
+      },
+      {
+        "text": "The requests were rate limited, and a 429 on a streaming request is always delivered as an error event rather than as an HTTP status.",
+        "correct": false,
+        "why": "A rate limit rejected before the stream starts is a normal HTTP 429; the evidence shows a 200 followed by an overloaded error event."
+      },
+      {
+        "text": "Errors after a stream has started arrive as error events under the original 200, so status-based handlers do not match and the SDK does not retry them.",
+        "correct": true,
+        "why": "Once the 200 is sent, the failure is an error event whose status is 200 or missing; code must match on error.type and decide itself how to recover the partial response."
+      }
+    ]
+  },
+  {
+    "id": "d2-q04",
+    "lesson": "2.1",
+    "difficulty": 3,
+    "stem": "A research assistant runs on the Claude API and fails over to a cloud-platform deployment of the same model when its circuit breaker opens. In the last failover, plain question-answering requests succeeded on the secondary, but every request from the 'cite the web' feature, which uses a server-side web fetch tool, returned HTTP 400 on the secondary for the whole incident. The primary recovered after 40 minutes. Which change best improves reliability for the next incident?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Retry the 400 responses on the secondary with exponential backoff, since the platform was absorbing a sudden increase in traffic.",
+        "correct": false,
+        "why": "A 400 is a deterministic request error; the secondary rejects the unsupported tool every time regardless of backoff."
+      },
+      {
+        "text": "Make the router capability-aware: fail over only requests whose features the secondary supports, and give the web feature a defined degraded mode.",
+        "correct": true,
+        "why": "Server-side tools are not uniformly available across platforms, so parity must be checked per request and unsupported features need a planned degradation rather than a doomed failover."
+      },
+      {
+        "text": "Lower the circuit breaker threshold so traffic moves to the secondary platform earlier and the primary has more time to recover.",
+        "correct": false,
+        "why": "Failing over sooner sends the same unsupported requests to the secondary sooner; it does not address why they fail there."
+      },
+      {
+        "text": "Move all traffic to the secondary platform permanently, because it kept serving the question-answering requests during the outage.",
+        "correct": false,
+        "why": "Permanent rerouting makes the web feature fail all the time and removes the platform that supports it."
+      }
+    ]
+  },
+  {
+    "id": "d2-q05",
+    "lesson": "2.1",
+    "difficulty": 2,
+    "stem": "A multi-tenant assistant wraps all Claude calls in one circuit breaker that opens when 20 percent of calls in a window 'fail'. Yesterday it opened three times and served the degraded path to every tenant, although the Claude API reported no incident. Traces show one tenant shipped a prompt template that produces HTTP 400 errors, another tenant's content triggers refusal stop reasons, and brief bursts of 429 rate-limit errors occur at the top of each hour. Which two changes best fix the breaker? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Count only dependency-health signals such as 529, 5xx, timeouts and connection failures toward the breaker, and exclude 400s and refusals.",
+        "correct": true,
+        "why": "400s and refusals are properties of individual requests, not of the service; counting them lets one tenant's bad input open the breaker for everyone."
+      },
+      {
+        "text": "Raise the breaker threshold from 20 to 60 percent so that it takes a much larger share of failures to open.",
+        "correct": false,
+        "why": "A higher threshold still counts the wrong signals and also makes the breaker slow to react to a real outage."
+      },
+      {
+        "text": "Handle 429 rate limits with a shared admission limiter that honours retry-after, rather than treating them as breaker failures.",
+        "correct": true,
+        "why": "A rate limit means slow down, not stop calling; a limiter that smooths the hourly burst is the right control and keeps quota events from opening the breaker."
+      },
+      {
+        "text": "Add automatic same-model retries for refusals so that most of them succeed before they are counted by the breaker.",
+        "correct": false,
+        "why": "Retrying a refusal on the same model repeats the decline, adds cost and rate-limit usage, and still feeds the breaker."
+      },
+      {
+        "text": "Remove the breaker and rely on the SDK's built-in retries, which already cover every failure class involved here.",
+        "correct": false,
+        "why": "SDK retries do not cover stop reasons and offer no fast-fail or fallback during a real outage; the breaker is useful once it is fed correctly."
+      }
+    ]
+  },
+  {
+    "id": "d2-q06",
+    "lesson": "2.1",
+    "difficulty": 2,
+    "stem": "A long-running data-analysis agent accumulates tool results over dozens of turns. In sessions longer than about an hour, final reports come back cut off. The team first raised max_tokens from 8,000 to 32,000, which changed nothing. Traces for the truncated responses show stop_reason set to model_context_window_exceeded, with output lengths between 1,000 and 3,000 tokens, far below either cap. Short sessions are unaffected. Which change best addresses the truncation?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Raise max_tokens again to the model's maximum output so the report is never limited by the output budget.",
+        "correct": false,
+        "why": "Outputs are far below the existing cap; the stop reason says the context window, not the output budget, is exhausted."
+      },
+      {
+        "text": "Retry the truncated turn with backoff, since context-window stops are transient and depend on current server load.",
+        "correct": false,
+        "why": "The stop is deterministic for a given input size; an identical retry reproduces the truncation and wastes tokens."
+      },
+      {
+        "text": "Reduce what the session carries: compact older turns and trim or summarize large tool results before the window fills.",
+        "correct": true,
+        "why": "A context-window stop means input plus output no longer fit; only reducing the accumulated input (or using a larger window) leaves room for the report."
+      },
+      {
+        "text": "Route truncated sessions to the safety-handling path, because a stop before completion indicates the model declined to continue.",
+        "correct": false,
+        "why": "A decline is reported as stop_reason refusal with stop_details; this is a capacity stop, not a safety decision."
+      }
+    ]
+  },
+  {
+    "id": "d2-q07",
+    "lesson": "2.1",
+    "difficulty": 3,
+    "stem": "A team enabled the Messages API's server-side fallback by setting the fallbacks parameter with a second model, and then removed its own client-side failover code, reasoning that the API now handles it. A week later the primary model returned 529 overloaded errors for 25 minutes. During that time users received errors, and usage data shows no request was served by the fallback model. Refusals earlier in the week had fallen back correctly. What is the most likely cause?",
+    "select": 1,
+    "options": [
+      {
+        "text": "The fallback model shares a rate-limit bucket with the primary, so it was throttled at the same moment and could not take traffic.",
+        "correct": false,
+        "why": "Nothing in the evidence shows the fallback was attempted and throttled; no fallback attempt was made because the trigger never fired."
+      },
+      {
+        "text": "Server-side fallback is triggered only by a safety-classifier decline; overload and rate-limit errors on the primary are returned to the caller unchanged.",
+        "correct": true,
+        "why": "The feature retries refusals on another model, not availability failures, so removing client-side failover left overload unhandled."
+      },
+      {
+        "text": "Sticky routing pinned the conversations to the primary model for about an hour, which prevented the fallback from being used.",
+        "correct": false,
+        "why": "Sticky routing sends later turns of a conversation that already fell back to the fallback model; it does not pin traffic to an overloaded primary."
+      },
+      {
+        "text": "The SDK's default two retries consumed the fallback attempts, because each retry counts as one entry in the fallback list.",
+        "correct": false,
+        "why": "SDK retries and the fallbacks list are independent mechanisms; retries do not consume fallback entries."
+      }
+    ]
+  },
+  {
+    "id": "d2-q08",
+    "lesson": "2.1",
+    "difficulty": 1,
+    "stem": "During a 529 overload event, a summarization service's request volume to the Claude API rose to several times normal, and recovery took far longer than the upstream incident. A review finds three stacked retry mechanisms: the SDK's default retries, an application wrapper that retries each failed call three times on a fixed one-second delay, and a queue that redelivers failed jobs three times. Which change best improves reliability?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Increase the retry count in the application wrapper so that more jobs succeed before the queue has to redeliver them.",
+        "correct": false,
+        "why": "More attempts in one layer multiply with the other layers and raise load on an already overloaded dependency."
+      },
+      {
+        "text": "Remove every retry mechanism and return the first error to the caller so that upstream failures are fully visible.",
+        "correct": false,
+        "why": "Transient overload is exactly what bounded retries are for; removing them converts short blips into user-facing failures."
+      },
+      {
+        "text": "Switch the service to a larger model during overload events, since larger models have more spare capacity available.",
+        "correct": false,
+        "why": "Model size does not determine available capacity, and this does nothing about the multiplied retries."
+      },
+      {
+        "text": "Give one layer ownership of retries, with exponential backoff, jitter, a retry budget and a deadline, and disable retries in the other layers.",
+        "correct": true,
+        "why": "Stacked retries multiply attempts and fixed delays synchronize them; a single bounded, jittered policy stops the service from amplifying the overload."
+      }
+    ]
+  },
+  {
+    "id": "d2-q09",
+    "lesson": "2.2",
+    "difficulty": 2,
+    "stem": "A support assistant sends a 40,000-token cached system prompt plus a short user turn on each request. On Tuesday it began receiving 429 errors that name the input-tokens-per-minute limit, although request volume was flat and the RPM and OTPM headers show ample headroom. The cache read share of input tokens fell from 85 percent to near zero on the same day. Tuesday's only release added the current date and time as the first line of the system prompt. What is the most likely cause?",
+    "select": 1,
+    "options": [
+      {
+        "text": "The organization's ITPM limit was lowered, because limits are recalculated at the start of each week from recent usage.",
+        "correct": false,
+        "why": "Nothing indicates a limit change; the evidence is a collapse in cache reads coinciding with a prompt change."
+      },
+      {
+        "text": "The changing first line invalidates the cached prefix on every request, so the full prompt now counts as uncached input against ITPM.",
+        "correct": true,
+        "why": "Cache reads do not count toward ITPM but uncached and cache-write tokens do; a per-request timestamp at the top of the prefix removes every cache hit."
+      },
+      {
+        "text": "A ramp limit was triggered, because the system prompt grew by one line and per-request input tokens increased sharply.",
+        "correct": false,
+        "why": "One line is not a sharp usage increase, and the 429 names the ITPM limit rather than a ramp limit."
+      },
+      {
+        "text": "Output tokens are being counted against the input limit, because the date line makes responses longer and more detailed.",
+        "correct": false,
+        "why": "Output is counted against OTPM, which shows headroom; it is never charged to the input-token limit."
+      }
+    ]
+  },
+  {
+    "id": "d2-q10",
+    "lesson": "2.2",
+    "difficulty": 1,
+    "stem": "A nightly pipeline submits 50,000 product descriptions to the Message Batches API and writes each generated summary back to the product at the same position in the input file. Customers report summaries attached to the wrong products. A check of last night's batch shows 49,620 succeeded results and 380 expired results, and the results file lists items in a different order from the submission. Which change best fixes the pipeline?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Sort the results file by completion time before writing, so that the output order matches the order of submission.",
+        "correct": false,
+        "why": "Completion time has no defined relationship to submission order, and missing results would still shift every later item."
+      },
+      {
+        "text": "Submit smaller batches so that every request completes before expiry and the results come back in input order.",
+        "correct": false,
+        "why": "Smaller batches may reduce expiry but result order is never guaranteed, so positional matching stays wrong."
+      },
+      {
+        "text": "Set each request's custom_id from the product ID, join results on it, and resubmit the items whose result type is expired.",
+        "correct": true,
+        "why": "Batch results can arrive in any order and some may expire; custom_id is the only reliable link between a result and its input."
+      },
+      {
+        "text": "Move the job to the synchronous Messages API so that each response is returned on the same call as its request.",
+        "correct": false,
+        "why": "This doubles the cost and adds rate-limit pressure to solve a matching bug that custom_id fixes."
+      }
+    ]
+  },
+  {
+    "id": "d2-q11",
+    "lesson": "2.2",
+    "difficulty": 2,
+    "stem": "A B2B SaaS serves 300 tenants through one Claude API organization and a single shared worker pool. Twice this week most tenants received 429 errors for several minutes. Metrics show organization-wide input tokens per minute at the limit during both events, with one tenant running a bulk import responsible for 82 percent of the tokens. Other tenants' requests were small and at normal volume. Which change best prevents recurrence?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Enforce per-tenant token budgets and fair scheduling in the admission layer, so one tenant's burst is queued or shed before it reaches the API.",
+        "correct": true,
+        "why": "The constraint is isolation: provider limits are per organization and workspace, so tenant fairness must be enforced deterministically in your own gateway."
+      },
+      {
+        "text": "Request a higher organization-wide ITPM limit so that the bulk import and normal traffic both fit under the ceiling.",
+        "correct": false,
+        "why": "A higher ceiling postpones the event until a larger import arrives; one tenant can still consume the whole shared quota."
+      },
+      {
+        "text": "Add a system prompt instruction telling the model to keep answers short when a tenant is sending a high volume of requests.",
+        "correct": false,
+        "why": "The model cannot enforce quota, and the binding limit is input tokens, which response length does not affect."
+      },
+      {
+        "text": "Increase the retry count for 429 responses so that the smaller tenants' requests eventually get through during an import.",
+        "correct": false,
+        "why": "More retries add load to a saturated quota and still leave small tenants competing with the import."
+      }
+    ]
+  },
+  {
+    "id": "d2-q12",
+    "lesson": "2.2",
+    "difficulty": 3,
+    "stem": "A scheduled enrichment job starts at 01:00 and immediately launches 400 concurrent workers against a model the organization uses very little during the day. For the first several minutes most calls return 429 with a retry-after header and error.details.error_code set to ramp_limit_exceeded. The rate-limit headers show the job is well below the model's ITPM and OTPM limits. Results are needed by 03:00, and the job normally takes 40 minutes. Which change best restores throughput?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Request an increase to the model's ITPM and OTPM limits, since the job needs more capacity than the tier allows.",
+        "correct": false,
+        "why": "The job is below both limits; the rejection is about how fast usage grew, which a higher steady-state limit does not change."
+      },
+      {
+        "text": "Add a third retry to the SDK configuration so that each worker makes more attempts during the first few minutes.",
+        "correct": false,
+        "why": "More immediate attempts from 400 workers repeat the sharp increase that the ramp limit rejects."
+      },
+      {
+        "text": "Lower max_tokens on every request so that the job reserves fewer output tokens per minute at start-up.",
+        "correct": false,
+        "why": "max_tokens is not counted toward rate limits; only generated tokens are, so this has no effect on the ramp."
+      },
+      {
+        "text": "Start with a small number of workers and add concurrency steadily, spreading requests evenly instead of sending them all at once.",
+        "correct": true,
+        "why": "A ramp limit caps the growth rate of usage on a model and rises as successful usage grows, so a gradual, even start avoids the 429s within the available time."
+      }
+    ]
+  },
+  {
+    "id": "d2-q13",
+    "lesson": "2.2",
+    "difficulty": 2,
+    "stem": "A team runs a weekly 80,000-request job on the Message Batches API. Two problems recur. Some weeks the whole batch ends with every request errored because of a malformed tool definition, which the team learns only when processing ends hours later. Other weeks roughly 2 percent of documents silently never get a result downstream, and nobody notices until customers ask. Which two changes best harden the pipeline? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Enable streaming on the batch requests so that validation errors are reported as soon as the first tokens are produced.",
+        "correct": false,
+        "why": "Streaming is not supported inside a batch; including it is itself a validation error."
+      },
+      {
+        "text": "Send one request of each shape to the synchronous Messages API before submitting, because batch request validation happens asynchronously.",
+        "correct": true,
+        "why": "Batch parameters are validated during processing and errors surface only when the batch ends, so a synchronous dry run catches a malformed request shape up front."
+      },
+      {
+        "text": "Split the job into batches of 100 requests so that the processing queue completes every item within a few minutes.",
+        "correct": false,
+        "why": "Batch size does not guarantee completion time, and the gaps come from missing reconciliation rather than from batch size."
+      },
+      {
+        "text": "Reconcile every batch by custom_id against the submitted set, resubmit expired items and route errored items to inspection.",
+        "correct": true,
+        "why": "Requests can end as errored or expired without affecting the rest; only explicit reconciliation by custom_id detects and repairs the missing 2 percent."
+      },
+      {
+        "text": "Add the fallbacks parameter to each batch request so that failed items are automatically retried on a second model.",
+        "correct": false,
+        "why": "The fallbacks parameter is not supported in batches and applies to refusals, not to validation errors or expiry."
+      }
+    ]
+  },
+  {
+    "id": "d2-q14",
+    "lesson": "2.2",
+    "difficulty": 2,
+    "stem": "A compliance platform generates long narrative reports, about 12,000 output tokens each, for 6,000 accounts every night for review the following afternoon. The job uses the synchronous Messages API and regularly stalls on 429 errors that name the output-tokens-per-minute limit, while input-token and request headroom remain large. The same organization's daytime interactive assistant occasionally hits the same limit when the job overruns into the morning. Which change best addresses the binding constraint?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Lower max_tokens on the report requests so that each one counts for fewer output tokens against the per-minute limit.",
+        "correct": false,
+        "why": "OTPM counts tokens actually generated; a lower cap changes nothing unless it truncates the reports, which breaks the product."
+      },
+      {
+        "text": "Move report generation to the Message Batches API, which has its own limits, costs half as much, and fits the next-afternoon deadline.",
+        "correct": true,
+        "why": "The work is not latency-sensitive, so batch removes it from the synchronous OTPM bucket the assistant needs and halves its cost."
+      },
+      {
+        "text": "Increase prompt caching on the report prompts so that more input tokens are read from cache and throughput rises.",
+        "correct": false,
+        "why": "Caching raises effective input throughput; the binding limit here is output tokens, which caching does not affect."
+      },
+      {
+        "text": "Add more workers to the nightly job so that it finishes before the interactive assistant's morning traffic begins.",
+        "correct": false,
+        "why": "The job is already limited by OTPM; more workers only produce more 429s and retries against the same bucket."
+      }
+    ]
+  },
+  {
+    "id": "d2-q15",
+    "lesson": "2.2",
+    "difficulty": 3,
+    "stem": "An API product places every incoming Claude request, interactive or background, on one unbounded FIFO queue drained by workers at the provider's rate limit. During a traffic peak, queue depth reached 90,000 items and median wait passed four minutes. Clients time out at 30 seconds and resend, and traces show workers spending most of their capacity on requests whose callers had already given up. Interactive users were affected as badly as background jobs. Which two changes best restore healthy behaviour under overload? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Double the number of workers draining the queue so that the backlog is cleared before client timeouts are reached.",
+        "correct": false,
+        "why": "Workers already drain at the provider's rate limit; more workers add contention and 429s without adding capacity."
+      },
+      {
+        "text": "Bound the queue and reject or defer excess work at admission with a retry hint, dropping items whose deadline has already passed.",
+        "correct": true,
+        "why": "An unbounded queue turns overload into unbounded latency and wasted work; bounding it and enforcing deadlines sheds load before tokens are spent on abandoned requests."
+      },
+      {
+        "text": "Raise the client timeout from 30 seconds to five minutes so that callers stop resending requests still in the queue.",
+        "correct": false,
+        "why": "This hides the symptom while interactive users wait minutes, and it leaves demand above capacity with nothing shedding it."
+      },
+      {
+        "text": "Have each worker retry 429 responses immediately so that queued items spend less time waiting for a free slot.",
+        "correct": false,
+        "why": "Immediate retries ignore retry-after and increase pressure on a limit that is already saturated."
+      },
+      {
+        "text": "Schedule interactive and background work as separate priority classes, reserving headroom for interactive requests.",
+        "correct": true,
+        "why": "A single FIFO lets background volume starve interactive users; separate classes keep the latency-sensitive path healthy and let background work absorb the delay."
+      }
+    ]
+  },
+  {
+    "id": "d2-q16",
+    "lesson": "2.3",
+    "difficulty": 2,
+    "stem": "An operations agent uses a vendor-operated remote MCP server for CRM access. On Thursday the agent's tool-call error rate rose from 1 to 31 percent with no deploy on the team's side. Traces show the model still sends an argument named customer_id, and the server now rejects it: the vendor renamed the parameter to account_id and rewrote two tool descriptions that morning. Which practice would best have prevented the incident?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Snapshot and pin the server's tool definitions, diff them on a schedule, and adopt changes only after they pass the agent's evaluations.",
+        "correct": true,
+        "why": "Tool names, descriptions and schemas are part of the prompt and can change without notice on a server you do not own; pinning plus a reviewed adoption gate keeps the change out of production until tested."
+      },
+      {
+        "text": "Add a system prompt instruction telling the model to try alternative parameter names whenever a tool call is rejected.",
+        "correct": false,
+        "why": "A prompt instruction is not a control; it makes behaviour less predictable and leaves the rewritten descriptions untested."
+      },
+      {
+        "text": "Alert on the tool-call error rate so that the on-call engineer is paged within minutes of any future schema change.",
+        "correct": false,
+        "why": "Alerting detects the breakage after users are affected; the question asks for prevention."
+      },
+      {
+        "text": "Increase the number of retries on failed tool calls so that transient vendor errors are absorbed by the agent loop.",
+        "correct": false,
+        "why": "A schema mismatch is deterministic; every retry sends the same rejected argument."
+      }
+    ]
+  },
+  {
+    "id": "d2-q17",
+    "lesson": "2.3",
+    "difficulty": 1,
+    "stem": "A low-traffic internal reporting tool on the Claude API began failing on every request this morning with HTTP 404 and error type not_found_error. Nothing was deployed, the API key is valid, and other services in the same workspace are healthy. The tool's configuration pins a dated model ID that was set eighteen months ago. A deprecation notice for that model was emailed to a former team member two months ago. What is the most likely cause?",
+    "select": 1,
+    "options": [
+      {
+        "text": "The workspace reached a spend limit, and requests over a configured limit are rejected with a not-found error.",
+        "correct": false,
+        "why": "Other services in the workspace are healthy, and spend limits return 400 or 429 rather than 404."
+      },
+      {
+        "text": "The API is overloaded, and requests for low-traffic models are the first to be rejected while capacity is constrained.",
+        "correct": false,
+        "why": "Overload is reported as 529 overloaded_error and is transient; it does not produce a 404 on every request."
+      },
+      {
+        "text": "The request uses sampling parameters that the current API version no longer accepts for this model.",
+        "correct": false,
+        "why": "An unsupported parameter produces a 400 invalid_request_error, not a 404."
+      },
+      {
+        "text": "The pinned model has been retired, and requests to a retired model fail with a not-found error on the Claude API.",
+        "correct": true,
+        "why": "Retired models stop serving and the Messages API returns 404 not_found_error; the missed notice and old pinned ID fit exactly."
+      }
+    ]
+  },
+  {
+    "id": "d2-q18",
+    "lesson": "2.3",
+    "difficulty": 2,
+    "stem": "A team migrates an extraction service to a newer Claude model. A smoke test returns HTTP 200, so the change is deployed to all traffic. Within minutes, downstream jobs fail with parsing errors. Traces show the API calls still succeed, but the service reads the answer from the first content block, and on the new model the first block is a thinking block with an empty text field. Some responses also end with stop_reason max_tokens, which was rare before. Which change best addresses the failure?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Read content blocks by type rather than position, re-size max_tokens for thinking plus text, and gate on the regression suite.",
+        "correct": true,
+        "why": "The break is a response-shape and budget-semantics change that a 200 smoke test cannot reveal; type-based parsing, a re-sized budget and a real evaluation gate address it."
+      },
+      {
+        "text": "Add exponential backoff and retry any response whose first content block does not contain the expected answer text for the job.",
+        "correct": false,
+        "why": "The shape is deterministic for the new model, so a retry returns the same structure at additional cost."
+      },
+      {
+        "text": "Instruct the model in the system prompt never to think before answering, so that the first block is always text.",
+        "correct": false,
+        "why": "A prompt instruction does not control API-level thinking behaviour, and positional parsing remains fragile."
+      },
+      {
+        "text": "Route the failing requests to the safety-handling path, since empty first blocks indicate the model declined them.",
+        "correct": false,
+        "why": "A decline is signalled by stop_reason refusal; these are normal responses with a different block order."
+      }
+    ]
+  },
+  {
+    "id": "d2-q19",
+    "lesson": "2.3",
+    "difficulty": 3,
+    "stem": "A team rolls out a revised 30,000-token system prompt behind a sticky canary: 5 percent, then 25, then 50. At each step, for the first minutes after the increase, cost per request on the canary arm rises sharply, cache_creation_input_tokens spikes, and at the 50 percent step the service briefly receives 429 errors naming the input-token limit. After each step settles, cost and error rate match the control arm, and quality metrics are slightly better. What is the most likely cause?",
+    "select": 1,
+    "options": [
+      {
+        "text": "The revised prompt makes the model produce much longer answers, which exhausts the output-token limit at higher traffic shares.",
+        "correct": false,
+        "why": "The 429s name the input-token limit and the effect disappears once each step settles, which a lasting change in output length would not."
+      },
+      {
+        "text": "The canary's sticky assignment is broken, so conversations alternate between prompt versions and double the request volume.",
+        "correct": false,
+        "why": "Nothing shows doubled volume; the spike is in cache-creation tokens at the moment new traffic reaches the new prompt."
+      },
+      {
+        "text": "The new prompt starts with a cold cache, so newly shifted traffic writes the prefix and counts toward ITPM until hits resume.",
+        "correct": true,
+        "why": "A changed prefix cannot reuse the old cache entry; cache writes are billed at a premium and count toward ITPM, producing a transient spike at every traffic increase."
+      },
+      {
+        "text": "The revised prompt triggers safety-classifier refusals on part of the traffic, and refused requests are billed at a higher rate.",
+        "correct": false,
+        "why": "Refusals would appear as stop reasons and would not track cache-creation tokens or clear when a step settles."
+      }
+    ]
+  },
+  {
+    "id": "d2-q20",
+    "lesson": "2.3",
+    "difficulty": 2,
+    "stem": "A platform team is hardening a company-run remote MCP server that exposes ticketing tools over Streamable HTTP and calls an internal ticketing API on behalf of users. A review finds that the server accepts any bearer token signed by the corporate identity provider, including tokens minted for unrelated services, and forwards the caller's token unchanged to the ticketing API. Which two changes bring the server in line with MCP authorization practice? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Accept the access token as a URL query parameter as well, so that clients behind restrictive proxies can still authenticate.",
+        "correct": false,
+        "why": "Access tokens must be sent in the Authorization header and must not appear in the query string, where they leak into logs."
+      },
+      {
+        "text": "Add a system prompt instruction telling the model to call ticketing tools only for the authenticated user's own tickets.",
+        "correct": false,
+        "why": "Authorization must be enforced by the server on every call; a prompt instruction is not an enforceable boundary."
+      },
+      {
+        "text": "Validate that each access token was issued for this MCP server as its audience, and reject tokens issued for other resources.",
+        "correct": true,
+        "why": "An MCP server is an OAuth resource server and must only accept tokens intended for it; accepting tokens for other services enables token reuse across systems."
+      },
+      {
+        "text": "Return 403 for every unauthenticated request so that clients do not learn where the authorization server is located.",
+        "correct": false,
+        "why": "An unauthenticated request should get 401 with metadata that lets the client discover how to authorize; 403 is for insufficient scope."
+      },
+      {
+        "text": "Stop passing the caller's token upstream; have the server obtain its own credentials for the ticketing API.",
+        "correct": true,
+        "why": "Token passthrough is prohibited: forwarding a client token makes the server a confused deputy and defeats audience validation."
+      }
+    ]
+  },
+  {
+    "id": "d2-q21",
+    "lesson": "2.3",
+    "difficulty": 2,
+    "stem": "An enterprise routes all Claude traffic through an internal LLM gateway that validates requests against a fixed list of headers and JSON body fields it knew about when it was built. A team adopts a newer beta feature that requires a value in the anthropic-beta header and one new request field. The requests work when sent directly to the API from a test machine, but through the gateway the feature silently has no effect or returns a 400. Which change best fixes this class of problem?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Have the team bypass the gateway for requests that use beta features, using a provider API key held in the application.",
+        "correct": false,
+        "why": "Bypassing removes central credentials, attribution, budgets and audit logging, which are the reasons the gateway exists."
+      },
+      {
+        "text": "Forward anthropic-version, anthropic-beta and unrecognised request-body fields to the upstream unchanged, treating them as open lists.",
+        "correct": true,
+        "why": "New capabilities arrive as new beta values and body fields; a gateway that allowlists only what it has seen strips them and breaks the feature."
+      },
+      {
+        "text": "Add automatic retries in the gateway for 400 responses so that beta requests succeed on a later attempt.",
+        "correct": false,
+        "why": "The 400 is deterministic because the gateway removed part of the request; retrying resends the same stripped request."
+      },
+      {
+        "text": "Describe the beta feature in the system prompt so that the model applies the behaviour without the header.",
+        "correct": false,
+        "why": "API features are enabled by request headers and fields, not by telling the model about them."
+      }
+    ]
+  },
+  {
+    "id": "d2-q22",
+    "lesson": "2.3",
+    "difficulty": 2,
+    "stem": "A team edits its production system prompt in a web console, and the change applies to all traffic at once. Last week an edit meant to shorten answers also caused the agent to skip a required verification tool call. It was noticed two days later through customer complaints, and the 'fix' was another live edit, because nobody could say exactly what the previous prompt text or model setting had been. Which two changes to the release process best prevent recurrence? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Version the prompt together with its model ID and tool schemas as one pinned bundle, recorded on every trace and restorable by configuration.",
+        "correct": true,
+        "why": "A versioned bundle makes the last known-good state identifiable and makes rollback a configuration change rather than a reconstruction from memory."
+      },
+      {
+        "text": "Require a second engineer to read each prompt edit in the console before it is applied to all traffic.",
+        "correct": false,
+        "why": "Review by reading does not reveal behavioural effects such as a skipped tool call, and the change still reaches everyone at once."
+      },
+      {
+        "text": "Add a sentence to the system prompt stating that the verification tool call is mandatory and must never be skipped.",
+        "correct": false,
+        "why": "This is another untested prompt edit and still relies on instruction alone; it does not change how edits are released or reverted."
+      },
+      {
+        "text": "Switch to a more capable model so that prompt edits are less likely to change tool-calling behaviour.",
+        "correct": false,
+        "why": "Any model's behaviour shifts with prompt changes, and swapping the model adds a second unverified change."
+      },
+      {
+        "text": "Release changes through regression evals, then a sticky canary with predefined promotion and rollback criteria including tool-call rates.",
+        "correct": true,
+        "why": "Behaviour breaks are only visible through evaluation and limited exposure; predefined criteria catch the missing tool call on a small share of traffic and trigger rollback."
+      }
+    ]
+  },
+  {
+    "id": "d2-q23",
+    "lesson": "2.3",
+    "difficulty": 2,
+    "stem": "A team upgrades its internal remote MCP server so that it implements only the newest specification revision, which is stateless and has no initialize handshake. After the release, agents built on a recently updated client keep working. Agents on an older client library fail at connection time: they send an initialize request and receive an error. The team cannot update every older client this quarter. Which action best restores service while the migration continues?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Enable sticky sessions on the load balancer so that each older client keeps reaching the same server replica.",
+        "correct": false,
+        "why": "The failure is a protocol-era mismatch at the first request, not a replica-affinity problem."
+      },
+      {
+        "text": "Tell the older agents in their system prompts to retry the connection until the server accepts the handshake.",
+        "correct": false,
+        "why": "The model does not perform the transport handshake, and a server that does not implement it never accepts it."
+      },
+      {
+        "text": "Run the server in a dual mode that answers both handshake-based clients and per-request-metadata clients until the older clients are upgraded.",
+        "correct": true,
+        "why": "Older clients cannot fall forward to a server that only speaks the newer revision, so supporting both eras on the server is the compatible transition path."
+      },
+      {
+        "text": "Switch the older clients to the HTTP+SSE transport, which remains the recommended option for clients that need a handshake.",
+        "correct": false,
+        "why": "HTTP+SSE is deprecated, and the server would still need to implement the older protocol behaviour for those clients."
+      }
+    ]
+  },
+  {
+    "id": "d2-q24",
+    "lesson": "2.4",
+    "difficulty": 1,
+    "stem": "A parts-catalogue assistant uses embedding-based retrieval over 200,000 chunks. Natural-language questions such as 'which seal fits a high-temperature pump' are answered well. Questions containing an exact part number, such as 'torque spec for KX-4471-B', frequently return the document for KX-4417-B or another similar code. Traces show the correct chunk exists in the index but is missing from the top 50 candidates for these queries. Which change best addresses the failure?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Add a reranking model after retrieval so that the correct part number's chunk is moved to the top of the list.",
+        "correct": false,
+        "why": "A reranker can only reorder retrieved candidates, and the correct chunk is not among them."
+      },
+      {
+        "text": "Switch generation to a larger model that is better at distinguishing between similar part numbers.",
+        "correct": false,
+        "why": "The model never sees the correct chunk, so its ability to distinguish codes is not the limiting factor."
+      },
+      {
+        "text": "Add a system prompt instruction telling the model to answer only when the part number matches exactly.",
+        "correct": false,
+        "why": "This might increase abstentions but does not retrieve the correct document."
+      },
+      {
+        "text": "Add lexical search such as BM25 alongside the embeddings and merge the two result lists with rank fusion.",
+        "correct": true,
+        "why": "Near-identical identifiers embed close together; lexical matching finds exact tokens, and hybrid search covers both query types."
+      }
+    ]
+  },
+  {
+    "id": "d2-q25",
+    "lesson": "2.4",
+    "difficulty": 2,
+    "stem": "A legal-research assistant retrieves 100 candidate passages with hybrid search and passes the top 8 to the model. An audit of 200 wrong answers finds that in 71 percent of them the passage containing the answer was among the 100 candidates but ranked between positions 15 and 60, and so never reached the model. When auditors placed that passage in the context by hand, the model answered correctly and cited it. Which change best addresses the dominant failure?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Add a reranking stage that scores the 100 candidates against the query and passes the highest-scoring passages to the model.",
+        "correct": true,
+        "why": "Recall is adequate and generation works when given the passage; the failure is ordering within the candidates, which is what a reranker fixes."
+      },
+      {
+        "text": "Replace the embedding model with a larger one and re-embed the corpus to improve first-stage candidate recall.",
+        "correct": false,
+        "why": "The passage is already among the candidates in the dominant failure, so first-stage recall is not the binding problem."
+      },
+      {
+        "text": "Rewrite the system prompt to instruct the model to read every passage carefully before it writes an answer.",
+        "correct": false,
+        "why": "The model never received the relevant passage, so reading instructions cannot help."
+      },
+      {
+        "text": "Replace retrieval with agentic search so that the model issues its own queries until it finds the passage.",
+        "correct": false,
+        "why": "This adds latency and cost to fix an ordering problem that a second-stage ranker solves directly."
+      }
+    ]
+  },
+  {
+    "id": "d2-q26",
+    "lesson": "2.4",
+    "difficulty": 3,
+    "stem": "An HR policy assistant added a reranker last month, but answer accuracy did not improve. For a failed question, 'how long do contractors in Germany have to submit expenses', the trace shows 150 candidates, none containing the answer. The source document does contain it: a section titled 'Contractors: Germany' whose body reads 'Claims must be submitted within 30 days.' The indexed chunk holds only that body sentence, with fixed 200-character splitting and no title or heading. What is the most likely failing stage?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Reranking: the reranker is scoring the correct chunk too low and should be replaced with a stronger model.",
+        "correct": false,
+        "why": "The correct chunk never reached the reranker; it is absent from all 150 candidates."
+      },
+      {
+        "text": "Chunking: the chunk lost the heading that scopes it, so nothing in it matches 'contractors' or 'Germany' at retrieval.",
+        "correct": true,
+        "why": "The fact is indexed but uninterpretable alone; structural chunking or contextualized chunks that carry the section and document context make it retrievable."
+      },
+      {
+        "text": "Generation: the model is ignoring the retrieved passage and needs a stronger instruction to rely on its sources.",
+        "correct": false,
+        "why": "No retrieved passage contained the answer, so there was nothing for the model to ignore."
+      },
+      {
+        "text": "Ingestion: the document was never parsed or indexed, so the pipeline has no record of the policy at all.",
+        "correct": false,
+        "why": "The trace shows the body sentence is indexed; it is the surrounding context that is missing."
+      }
+    ]
+  },
+  {
+    "id": "d2-q27",
+    "lesson": "2.4",
+    "difficulty": 1,
+    "stem": "A medical-information assistant supplies retrieved guideline excerpts as plain text in the prompt and instructs the model to quote its sources with a section reference after each claim. A weekly audit finds that 6 percent of quoted passages do not appear verbatim in any supplied excerpt, and some section references do not exist. The underlying answers are usually correct. The team needs every citation shown to users to point to real supplied text. Which change best meets that requirement?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Strengthen the instruction to say that quotes must be copied exactly and that invented references are strictly prohibited.",
+        "correct": false,
+        "why": "A stronger prompt reduces but cannot guarantee valid quotes; the requirement is a guarantee."
+      },
+      {
+        "text": "Log every cited passage and have reviewers sample them weekly for accuracy against the source excerpts.",
+        "correct": false,
+        "why": "This is the detect-only control already in place; it does not stop invalid citations from reaching users."
+      },
+      {
+        "text": "Supply the excerpts as documents or search result blocks with citations enabled, and render the cited text returned by the API.",
+        "correct": true,
+        "why": "With the citations feature the API extracts cited text from the supplied content, so each citation is a valid pointer to real source text."
+      },
+      {
+        "text": "Switch to a larger model, since larger models reproduce quoted text and section numbers more faithfully.",
+        "correct": false,
+        "why": "A bigger model may lower the rate but offers no structural guarantee that quotes exist in the sources."
+      }
+    ]
+  },
+  {
+    "id": "d2-q28",
+    "lesson": "2.4",
+    "difficulty": 2,
+    "stem": "A benefits assistant answers from a policy knowledge base. Monitoring shows that for 9 percent of questions the retriever returns no passage above its relevance threshold, yet the assistant still answers fluently in every one of those cases, and spot checks find many of these answers are generic or wrong for the company. The assistant's abstention rate is zero. Which two changes best address this? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Ask the model to rate its confidence from 1 to 10 and suppress any answer rated below 7.",
+        "correct": false,
+        "why": "Self-reported confidence is poorly calibrated and is not a reliable gate on its own."
+      },
+      {
+        "text": "Check for empty or below-threshold retrieval in code and route those requests to a defined no-answer or escalation path.",
+        "correct": true,
+        "why": "The empty-context case is detectable deterministically before generation; handling it outside the model prevents answers from general knowledge."
+      },
+      {
+        "text": "Lower the relevance threshold so that the retriever always returns at least a few passages for every question.",
+        "correct": false,
+        "why": "This feeds weakly related passages to the model and hides the knowledge gap instead of handling it."
+      },
+      {
+        "text": "Instruct the model to state when the supplied sources do not contain the answer, and track the abstention rate as a metric.",
+        "correct": true,
+        "why": "An explicit, acceptable way to say the sources are insufficient reduces gap-filling, and measuring abstention shows whether the behaviour holds."
+      },
+      {
+        "text": "Switch to a more capable model so that it draws on broader general knowledge when the knowledge base has gaps.",
+        "correct": false,
+        "why": "General knowledge is the source of the wrong company-specific answers; more of it makes the problem worse."
+      }
+    ]
+  },
+  {
+    "id": "d2-q29",
+    "lesson": "2.4",
+    "difficulty": 3,
+    "stem": "An engineering-knowledge assistant uses single-shot RAG: one retrieval, top 10 chunks, one answer. It handles 90 percent of traffic, short FAQ-style questions, within its two-second latency objective. The remaining 10 percent are questions such as 'which services depend on the library version that the March advisory deprecated', and these are answered wrongly most of the time. Traces show each of them needs facts from two or three documents that no single query retrieves together. Which change is the best architectural response?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Convert the whole assistant to agentic search so that every question benefits from iterative query reformulation.",
+        "correct": false,
+        "why": "This adds latency and token cost to the 90 percent of traffic that single-shot retrieval already serves within its objective."
+      },
+      {
+        "text": "Raise top-k from 10 to 100 chunks for all questions so that the needed documents are more likely to be included.",
+        "correct": false,
+        "why": "The second fact depends on the first, so a single query does not retrieve it at any k, and 100 chunks add cost and distraction for every request."
+      },
+      {
+        "text": "Reduce the chunk size by half so that each retrieved chunk is more precise and more chunks fit in the context.",
+        "correct": false,
+        "why": "Chunk size does not make a single query retrieve documents that are only discoverable after an intermediate fact is known."
+      },
+      {
+        "text": "Route by question type: keep single-shot retrieval for FAQ traffic and let the model search iteratively with tools for multi-hop questions.",
+        "correct": true,
+        "why": "Multi-hop questions need follow-up queries informed by earlier results, which is what agentic search provides, while the FAQ route keeps its latency and cost."
+      }
+    ]
+  },
+  {
+    "id": "d2-q30",
+    "lesson": "2.4",
+    "difficulty": 2,
+    "stem": "A knowledge assistant's retrieval quality collapsed after a configuration release: recall of the correct passage in the top 20 fell from 88 to 12 percent for all question types, including ones that had always worked. The release changed the embedding model name used by the query service to a newer model from the same provider. The document index was not rebuilt, and lexical search is not in use. Generation settings are unchanged. What is the most likely cause?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Query vectors from the new model are compared with document vectors from the old one, which are not comparable.",
+        "correct": true,
+        "why": "Embeddings from different models are not comparable; changing the model requires re-embedding the corpus and cutting over both sides together."
+      },
+      {
+        "text": "The newer embedding model is weaker on this domain, so a domain-specific model should be evaluated in its place.",
+        "correct": false,
+        "why": "A domain mismatch causes a modest shift, not a collapse across every question type immediately after a query-side change."
+      },
+      {
+        "text": "The document index has become stale, because many documents changed after the last scheduled re-indexing run completed.",
+        "correct": false,
+        "why": "Staleness affects recently changed documents, not long-standing questions that had always worked."
+      },
+      {
+        "text": "The reranker is discarding the correct passages, because it was tuned on scores from the previous embedding model.",
+        "correct": false,
+        "why": "The drop is in first-stage recall at 20, and nothing indicates a reranker change; the mismatch is upstream."
+      }
+    ]
+  }
+]

@@ -23,3 +23,10 @@ avec une seule confirmation d'Hector : sous-domaine de hectorb.fr, public ou pri
 utilisateur et unit sur atreides, bloc Caddy, ingress du tunnel `atreides`, secrets de CI, check Gatus.
 
 Secrets de l'app (s'il en faut) : `/opt/ccdv-p/.env` sur atreides (lu par la unit), jamais dans le dépôt.
+
+## Contenu
+
+- `content/dN/` : les leçons (`X.Y.md`), le glossaire (`domain.json`) et les questions (`questions.json`)
+  de chaque domaine ; le format est décrit dans `content/FORMAT.md`.
+- `python3 build.py` valide le contenu et régénère `public/data.js` (à committer avec le contenu).
+- `public/` : le site statique (aucune dépendance, progression gardée dans le navigateur).

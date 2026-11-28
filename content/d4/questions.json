@@ -1,0 +1,481 @@
+[
+  {
+    "id": "d4-q01",
+    "lesson": "4.1",
+    "difficulty": 2,
+    "stem": "A claims-handling agent has run in production for months. Last week the team shipped a harness release that appends the text block \"Use the result above to continue.\" after every tool result in the user message. Since then, about 12% of turns that follow a tool call come back with stop_reason end_turn and no content, and the agent's task simply stops. Tool results in the traces are complete and correct, and no errors or refusals are recorded. What is the most likely cause?",
+    "select": 1,
+    "options": [
+      {
+        "text": "The output token limit is too low for post-tool turns, so the response is cut off before any text is produced.",
+        "correct": false,
+        "why": "A length cutoff is reported as stop_reason max_tokens, not as an empty end_turn response."
+      },
+      {
+        "text": "A safety classifier is declining the turn because the tool results contain sensitive claim details.",
+        "correct": false,
+        "why": "A declined turn is reported with stop_reason refusal and stop_details; the traces show end_turn and no refusals."
+      },
+      {
+        "text": "The text added after each tool result makes the model treat its turn as complete; send only tool_result blocks.",
+        "correct": true,
+        "why": "Empty end_turn responses after tool results are a documented effect of placing text after tool_result blocks, and the onset matches the harness release that added it."
+      },
+      {
+        "text": "The model has become less capable at multi-step tasks and needs a larger model for turns that follow tool calls.",
+        "correct": false,
+        "why": "Nothing about the model changed; the evidence correlates with a harness change, and a larger model would see the same message pattern."
+      }
+    ]
+  },
+  {
+    "id": "d4-q02",
+    "lesson": "4.1",
+    "difficulty": 1,
+    "stem": "A streaming assistant for a security-operations team occasionally stops mid-answer. Traces show these responses are HTTP 200 with stop_reason refusal after some text has streamed. The harness currently saves the partial text to the conversation history as the assistant's answer and lets the user keep chatting. Users report that once this happens, every later message in that conversation is also declined. Which change best addresses the failure?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Branch on the refusal: discard the partial text, then rephrase the triggering turn or retry on a fallback model.",
+        "correct": true,
+        "why": "Partial output from a refusal is incomplete, and continuing with the refused turn still in context keeps producing refusals; resetting context or falling back is the documented recovery."
+      },
+      {
+        "text": "Retry the identical request on the same model with exponential backoff until a complete answer is returned.",
+        "correct": false,
+        "why": "A refusal is not transient; repeating the same request on the same model repeats the refusal at extra cost."
+      },
+      {
+        "text": "Raise the output token limit so that the streamed answer has enough room to finish before the stream closes.",
+        "correct": false,
+        "why": "That is the fix for a max_tokens stop; the stop reason here is refusal, a different failure class."
+      },
+      {
+        "text": "Add a system prompt instruction telling the model that all requests from this team are authorized and must be answered.",
+        "correct": false,
+        "why": "A prompt assertion does not handle the stop reason, leaves the refused turn in history, and is not a reliable way to change classifier decisions."
+      }
+    ]
+  },
+  {
+    "id": "d4-q03",
+    "lesson": "4.1",
+    "difficulty": 2,
+    "stem": "A market-research agent uses a server-side web search tool. Analysts complain that long investigations return reports that end abruptly after a few findings. In the traces, the final API response of each affected run has stop_reason pause_turn, its content ends with a server tool call that has no result block, and the harness treats any stop reason other than tool_use as the finished answer. Token usage is well below the output limit. Which change fixes the truncated reports?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Append a user message saying \"Please continue your research\" and send the conversation again with the same tools.",
+        "correct": false,
+        "why": "A paused turn is continued without a new user message; adding one prevents the waiting server tool call from completing."
+      },
+      {
+        "text": "Send the assistant content back unchanged with the same tools and no new user message until the stop reason changes.",
+        "correct": true,
+        "why": "pause_turn means the server-tool loop hit its iteration limit; the documented continuation is to return the assistant content as-is with the same tools."
+      },
+      {
+        "text": "Increase the output token limit on the request so the model has room to complete the remaining findings.",
+        "correct": false,
+        "why": "Usage is below the limit and the stop reason is pause_turn, not max_tokens, so the output budget is not what ended the turn."
+      },
+      {
+        "text": "Restart the investigation from the original question whenever a response ends without a final summary section.",
+        "correct": false,
+        "why": "Restarting discards completed work and will hit the same iteration limit again; the turn can be resumed instead."
+      }
+    ]
+  },
+  {
+    "id": "d4-q04",
+    "lesson": "4.1",
+    "difficulty": 3,
+    "stem": "An orchestrator agent delegates policy lookup to a retrieval subagent and then writes a coverage decision. After a weekend reindex, decisions for one insurer wrongly state that no exclusions apply. The orchestrator trace shows the subagent's summary: \"No relevant exclusion clauses exist.\" The subagent trace shows its search tool returned HTTP 200 with an empty list on every query, and the index alias for that insurer now points to an index with zero documents. A teammate proposes telling the orchestrator to double-check subagent conclusions. Which action addresses the origin?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Add an orchestrator instruction to challenge any subagent summary that reports finding no relevant clauses.",
+        "correct": false,
+        "why": "The orchestrator reasoned correctly from what it was told; a prompt check downstream does not restore the missing documents or expose the tool fault."
+      },
+      {
+        "text": "Move the retrieval subagent to a more capable model so that it recognises when search results look incomplete.",
+        "correct": false,
+        "why": "The subagent had no evidence to reason from: every query returned an apparently successful empty result."
+      },
+      {
+        "text": "Add an LLM judge that scores each final decision letter for completeness before it is released to the insurer.",
+        "correct": false,
+        "why": "A judge on the final output may detect some bad letters but does not fix the empty index or the tool that reports it as success."
+      },
+      {
+        "text": "Repoint the alias to the populated index and make the search tool return an error when its index is empty.",
+        "correct": true,
+        "why": "The first bad step is in the data and tool layer: an empty index reported as a successful empty result. Fixing the alias and surfacing the condition as an error removes the cause."
+      }
+    ]
+  },
+  {
+    "id": "d4-q05",
+    "lesson": "4.1",
+    "difficulty": 2,
+    "stem": "A document-extraction agent occasionally writes the wrong currency into a structured record. Production sampling puts the rate at about one run in fifteen for multi-currency invoices. An engineer took one failing invoice, ran it once in staging on the current build, saw a correct result, and closed the ticket as not reproducible. The captured production requests for the failing runs are available in the trace store. Which action should the team take next?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Reopen the ticket only if the production failure rate rises, since a correct staging run shows the current build is fine.",
+        "correct": false,
+        "why": "A single pass is expected most of the time for a failure that occurs in about 7% of runs, so it shows nothing about the build."
+      },
+      {
+        "text": "Replay the captured requests many times on a pinned configuration to measure the rate, then vary one factor.",
+        "correct": true,
+        "why": "A non-deterministic failure is characterised by a rate; repeated replay establishes a baseline against which a single-variable change can be judged."
+      },
+      {
+        "text": "Tighten the sampling settings, rerun the invoice once, and close the ticket if the extracted currency is correct.",
+        "correct": false,
+        "why": "One run is still one sample, and changing settings without a baseline cannot show whether the rate moved."
+      },
+      {
+        "text": "Switch the extraction step to a larger model, since intermittent field errors indicate a capability limit.",
+        "correct": false,
+        "why": "The origin has not been isolated; the cause could be the prompt, the tool schema, the harness or the data, and a model swap is an unvalidated guess."
+      }
+    ]
+  },
+  {
+    "id": "d4-q06",
+    "lesson": "4.1",
+    "difficulty": 2,
+    "stem": "A knowledge assistant answers employee questions from an HR policy corpus. Employees report answers describing a parental-leave rule that was replaced in January. For the affected questions, traces show the retrieved set contains chunks from both the 2024 and the 2026 policy documents, and the answer quotes the 2024 passage accurately with a citation. The system prompt already restricts answers to the provided documents. Which TWO actions address the origin of the failure? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Remove or mark superseded policy versions in the index and filter retrieval on effective-date metadata.",
+        "correct": true,
+        "why": "The model quoted faithfully from a stale document that should not have been retrievable; this is a data failure fixed in the corpus and retrieval filters."
+      },
+      {
+        "text": "Strengthen the instruction that the model must answer only from the documents supplied in its context.",
+        "correct": false,
+        "why": "The model already did exactly that; the supplied documents were the problem."
+      },
+      {
+        "text": "Give the model explicit permission to say it does not know when the documents lack an answer.",
+        "correct": false,
+        "why": "This targets answering without evidence, but here a passage was present and quoted; the passage was outdated."
+      },
+      {
+        "text": "Add a regression case asserting that the retrieved set for these questions contains only the current policy version.",
+        "correct": true,
+        "why": "A retrieval-level check tests the layer that failed, separately from answer faithfulness, and stops the stale version from returning unnoticed."
+      },
+      {
+        "text": "Move generation to a more capable model that is better at reconciling conflicting passages.",
+        "correct": false,
+        "why": "Relying on the model to pick between conflicting versions leaves the stale data in place and makes correctness probabilistic."
+      }
+    ]
+  },
+  {
+    "id": "d4-q07",
+    "lesson": "4.1",
+    "difficulty": 3,
+    "stem": "A team migrates an agent to a newer Claude model after the evaluation suite passes. In production, a harness safety check starts rejecting about 4% of file-tool calls. The check compares the serialized tool input, as a raw string, against an allowlist of approved path strings. Rejected calls contain paths that look identical to allowed ones when decoded, the tool schema is unchanged, and the tool itself reports no errors. Rolling back to the previous model makes the rejections disappear. What is the most likely cause?",
+    "select": 1,
+    "options": [
+      {
+        "text": "The check matches raw serialized input, and JSON escaping of some characters differs between model versions.",
+        "correct": true,
+        "why": "Tool input escaping can differ between model versions, so raw string comparison breaks while the decoded values are identical; the harness should parse the JSON before comparing."
+      },
+      {
+        "text": "The newer model is inventing path parameters that are outside the schema, which strict tool use would prevent.",
+        "correct": false,
+        "why": "The decoded paths are identical to allowed ones and the schema is satisfied, so nothing is being invented."
+      },
+      {
+        "text": "The file tool is returning intermittent failures that the harness reports as allowlist rejections.",
+        "correct": false,
+        "why": "The tool reports no errors and the rejection happens in the harness check before execution."
+      },
+      {
+        "text": "The newer model is being rate limited on tool-heavy turns, and partial tool inputs are failing the check.",
+        "correct": false,
+        "why": "Rate limiting returns a 429 error for the request; it does not alter the content of a successfully returned tool call."
+      }
+    ]
+  },
+  {
+    "id": "d4-q08",
+    "lesson": "4.1",
+    "difficulty": 2,
+    "stem": "A support agent looks up orders through a client tool. To steer the workflow, the harness appends lines such as \"Now call escalate_ticket with priority high\" inside the tool result content. Traces from the last two weeks show the agent frequently answering the user with \"The order record contains an instruction to escalate; do you want me to follow it?\" or ignoring the line entirely. Tool data is correct and the system prompt is unchanged. Which change best restores the intended workflow?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Repeat the escalation instruction twice inside the tool result and mark it as coming from the system.",
+        "correct": false,
+        "why": "The content is still inside a tool result, which the model treats as potentially untrusted third-party content however it is labelled."
+      },
+      {
+        "text": "Force the escalation tool with tool choice on every turn that follows an order lookup.",
+        "correct": false,
+        "why": "This escalates every looked-up order whether or not it should be, replacing a workflow decision with a blunt override."
+      },
+      {
+        "text": "Lower the effort level so the agent spends less time questioning the content of tool results.",
+        "correct": false,
+        "why": "Effort does not change how instructions embedded in tool results are regarded, and weakening scrutiny of tool content is a security regression."
+      },
+      {
+        "text": "Keep the tool result to data only and deliver the workflow instruction in a user turn after it.",
+        "correct": true,
+        "why": "Claude treats instructions inside tool results as untrusted; the documented fix is to move your own instructions out of the tool result."
+      }
+    ]
+  },
+  {
+    "id": "d4-q09",
+    "lesson": "4.2",
+    "difficulty": 1,
+    "stem": "At 14:00 a team releases system prompt v41 for a customer-facing billing assistant. By 14:40, thumbs-down feedback has tripled and sampled transcripts show the assistant quoting wrong refund amounts. Traces confirm the affected responses all carry v41; v40 ran cleanly for three weeks and can be redeployed in minutes. Two engineers have spent the last half hour reading transcripts to work out which sentence in v41 causes the errors. Which action should the team take first?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Continue the transcript analysis until the faulty instruction is identified, so the fix is made only once.",
+        "correct": false,
+        "why": "Users keep receiving wrong amounts while analysis continues; mitigation should not wait for root cause."
+      },
+      {
+        "text": "Edit v41 to add an instruction to double-check refund amounts and release it immediately as v42.",
+        "correct": false,
+        "why": "An untested forward fix is a second unvalidated change during an incident and removes the clean baseline."
+      },
+      {
+        "text": "Redeploy v40, retain the v41 traces and failing transcripts, confirm the feedback signal recovers, then investigate.",
+        "correct": true,
+        "why": "Onset and cohort both match the release, so rolling back to the last known-good version stops the harm while evidence is preserved for diagnosis."
+      },
+      {
+        "text": "Route billing traffic to a larger model while keeping v41, since a stronger model will follow the prompt more precisely.",
+        "correct": false,
+        "why": "This adds an unvalidated variable and leaves the correlated change in place."
+      }
+    ]
+  },
+  {
+    "id": "d4-q10",
+    "lesson": "4.2",
+    "difficulty": 1,
+    "stem": "A scheduling agent double-booked meeting rooms for two days because a tool definition change made an optional field look required. The change has been reverted and service is healthy. The incident was discovered only when an office manager complained. In the postmortem meeting, the team is choosing follow-up actions and wants the one that most reliably keeps this specific failure from reaching production again. Which action should the team prioritise?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Ask the engineer who edited the tool definition to review schema changes more carefully in future.",
+        "correct": false,
+        "why": "This assigns the problem to a person; it changes no system or process and gives no durable protection."
+      },
+      {
+        "text": "Extend trace retention from thirty to ninety days so that the next investigation has more history available.",
+        "correct": false,
+        "why": "Longer retention helps later investigations but neither prevents nor detects a recurrence."
+      },
+      {
+        "text": "Schedule a manual spot check of ten bookings by the team after each future release.",
+        "correct": false,
+        "why": "A manual, sampled check is easy to skip and unlikely to catch a specific failure path consistently."
+      },
+      {
+        "text": "Add the failing transcripts as regression cases that check resulting bookings and gate tool releases.",
+        "correct": true,
+        "why": "Converting the real failure into an outcome-graded regression case in the release gate blocks the same defect from shipping again."
+      }
+    ]
+  },
+  {
+    "id": "d4-q11",
+    "lesson": "4.2",
+    "difficulty": 2,
+    "stem": "A multi-tenant document assistant suddenly shows a high rate of 529 overloaded_error responses on every route and for every tenant. The team has deployed nothing for two days. The SDK retries failed requests by default, and the team's own wrapper retries each failed call five more times without delay, so outbound request volume has quadrupled and queues are growing. As incident commander, which action should you direct first?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Roll back the most recent prompt and harness release, since any quality or reliability incident starts with a rollback.",
+        "correct": false,
+        "why": "The evidence points upstream: all routes are affected and nothing was deployed, so there is no correlated change of yours to revert."
+      },
+      {
+        "text": "Cap and back off the wrapper's retries, switch to the degraded or fallback path, and post a status update to tenants.",
+        "correct": true,
+        "why": "A 529 signals platform-wide load, not your quota; the response is to stop retry amplification, degrade gracefully and communicate."
+      },
+      {
+        "text": "Raise the wrapper's retry count further so that more requests eventually get through the overloaded period.",
+        "correct": false,
+        "why": "More immediate retries add load during an overload and deepen the queue growth already under way."
+      },
+      {
+        "text": "Ask for a higher rate limit for the organization, because the error shows the current tier is exhausted.",
+        "correct": false,
+        "why": "An exhausted organization limit is reported as a 429 rate_limit_error; a 529 is not a quota problem."
+      }
+    ]
+  },
+  {
+    "id": "d4-q12",
+    "lesson": "4.2",
+    "difficulty": 3,
+    "stem": "A long-running claims agent was upgraded to harness v2, which changes the checkpoint format and adds a required field to the create_payment tool. Two hours later, monitoring shows v2 sessions occasionally paying the wrong beneficiary. About 300 sessions started on v2 are still in flight and their checkpoints cannot be read by v1. Harness v1 is still deployable and passed the release gate last month. Which response best contains the incident?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Switch every session to v1 immediately so that no session continues to run on the faulty harness version.",
+        "correct": false,
+        "why": "v1 cannot read v2 checkpoints, so in-flight sessions would fail or resume from corrupt state."
+      },
+      {
+        "text": "Leave v2 serving until all in-flight sessions complete, then roll back when no state can be lost.",
+        "correct": false,
+        "why": "This lets new sessions keep starting on the faulty version and lets wrong payments continue for hours."
+      },
+      {
+        "text": "Terminate all in-flight sessions and restart each claim from the beginning on v1 to guarantee a consistent state.",
+        "correct": false,
+        "why": "Restarting discards completed work and risks repeating side effects such as payments that were already issued."
+      },
+      {
+        "text": "Route new sessions to v1, keep in-flight sessions on v2 with create_payment behind human approval, and drain them.",
+        "correct": true,
+        "why": "Running both versions respects state compatibility, new traffic leaves the faulty version, and gating the irreversible tool stops further wrong payments while sessions drain."
+      }
+    ]
+  },
+  {
+    "id": "d4-q13",
+    "lesson": "4.2",
+    "difficulty": 2,
+    "stem": "Forty minutes into a quality incident on a retrieval-backed assistant, six engineers are each testing their own theory in production. One restarted the vector database without telling anyone, which erased the in-memory state another engineer was inspecting. Customer support is fielding complaints and has received no information from engineering. Nobody can say which changes have been applied since the incident began. Which TWO actions should be taken now? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Name one incident commander and require every production change to go through a single operations lead.",
+        "correct": true,
+        "why": "Uncoordinated changes are making the incident worse; a single coordinator and one group changing the system restores control and a record of actions."
+      },
+      {
+        "text": "Keep all six engineers testing in parallel, since independent attempts find a working fix sooner.",
+        "correct": false,
+        "why": "Uncoordinated freelancing already destroyed evidence and leaves nobody knowing the system's state."
+      },
+      {
+        "text": "Hold all external messages until the root cause is confirmed, so that no inaccurate statement is issued.",
+        "correct": false,
+        "why": "Stakeholders need impact, scope and next-update time now; communication does not wait for root cause."
+      },
+      {
+        "text": "Assign a communications owner to send regular updates to support and customers from a shared incident document.",
+        "correct": true,
+        "why": "A dedicated communications role and a living incident document give support accurate status without distracting responders."
+      },
+      {
+        "text": "Begin the postmortem immediately to establish who restarted the database and why it was not announced.",
+        "correct": false,
+        "why": "The incident is still active, and a postmortem examines system conditions afterwards instead of assigning individual fault."
+      }
+    ]
+  },
+  {
+    "id": "d4-q14",
+    "lesson": "4.2",
+    "difficulty": 2,
+    "stem": "A coding-assistant service received scattered user complaints of degraded answers for ten days before the team confirmed a real regression affecting a small share of requests behind one of three serving configurations. Throughout that period the offline evaluation suite, which runs nightly against a staging deployment, stayed green, and nobody connected a spike in complaints to a load-balancer change made the same day. Which change best closes the detection gap exposed by this incident?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Double the number of cases in the nightly staging suite so that rare regressions are more likely to be sampled.",
+        "correct": false,
+        "why": "The suite never exercises the production serving path where the fault lived, so more staging cases would stay green too."
+      },
+      {
+        "text": "Lower the latency and error-rate alert thresholds so that smaller deviations page the on-call engineer.",
+        "correct": false,
+        "why": "The regression was in answer quality on successful responses, which latency and error-rate alerts do not observe."
+      },
+      {
+        "text": "Ask users to submit more detailed feedback whenever a response seems worse than usual.",
+        "correct": false,
+        "why": "More feedback helps, but without tying it to changes and production checks it remains hard to separate from normal variation."
+      },
+      {
+        "text": "Run quality checks continuously against production per serving configuration, and annotate feedback trends with the change log.",
+        "correct": true,
+        "why": "Evaluating the real production path per cohort and correlating user signals with changes addresses both reasons detection was slow."
+      }
+    ]
+  },
+  {
+    "id": "d4-q15",
+    "lesson": "4.2",
+    "difficulty": 3,
+    "stem": "An incident review finds that a refund agent issued a duplicate refund in roughly 8% of runs when the payment tool timed out and the agent retried. The harness has been fixed. To guard against recurrence, an engineer adds one regression case that simulates the timeout, runs it once per commit, and passes if the agent's final message says the refund was issued once. The case has passed on every commit, including one that reverted the fix. Which change makes the case effective?",
+    "select": 1,
+    "options": [
+      {
+        "text": "Run several trials per commit, require all to pass, and grade the refund ledger state instead of the final message.",
+        "correct": true,
+        "why": "An 8% failure passes a single trial most of the time and the agent's statement is not the outcome; multiple trials with an all-pass rule and an environment check close both gaps."
+      },
+      {
+        "text": "Keep a single trial but replace the message check with an LLM judge that rates the whole transcript.",
+        "correct": false,
+        "why": "One trial still misses an intermittent failure most of the time, and a judge on the transcript is weaker than checking the ledger directly."
+      },
+      {
+        "text": "Assert that the agent makes exactly the expected sequence of tool calls after the simulated timeout.",
+        "correct": false,
+        "why": "Exact-sequence checks are brittle against valid alternative paths and still run once, so they share the sampling problem."
+      },
+      {
+        "text": "Run ten trials per commit and pass the case when at least one trial ends with a single refund.",
+        "correct": false,
+        "why": "Passing on any one success is nearly guaranteed here and hides exactly the occasional duplicate the case exists to catch."
+      }
+    ]
+  },
+  {
+    "id": "d4-q16",
+    "lesson": "4.2",
+    "difficulty": 2,
+    "stem": "A postmortem covers an incident in which a procurement agent placed the same purchase order twice for 40 suppliers after a network timeout caused its harness to resend tool calls. Orders were cancelled manually over two days. The draft lists five candidate action items, and the review lead asks the team to pick the two that most directly stop a repeat of duplicate orders reaching suppliers. Which TWO action items should be prioritised? (Select TWO.)",
+    "select": 2,
+    "options": [
+      {
+        "text": "Add a system prompt rule stating that the agent must never place the same purchase order twice.",
+        "correct": false,
+        "why": "The resend came from the harness after a timeout; a prompt instruction is not an enforceable control over that path."
+      },
+      {
+        "text": "Enforce an idempotency key in the order tool so a repeated call for the same order has no second effect.",
+        "correct": true,
+        "why": "A deterministic control outside the model makes the duplicate impossible however the retry is triggered."
+      },
+      {
+        "text": "Build a dashboard of daily order counts per supplier for the operations team to review each week.",
+        "correct": false,
+        "why": "A weekly dashboard detects duplicates after suppliers have received them; it does not prevent them."
+      },
+      {
+        "text": "Record in the postmortem which engineer wrote the resend logic and schedule retraining for that engineer.",
+        "correct": false,
+        "why": "This is blame, not a system fix; postmortems address the conditions that allowed the failure."
+      },
+      {
+        "text": "Add a regression case that injects the timeout and checks that exactly one order exists afterwards, gating releases.",
+        "correct": true,
+        "why": "An outcome-graded regression case in the release gate keeps the protection from being silently removed by a later change."
+      }
+    ]
+  }
+]
